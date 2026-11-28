@@ -15,6 +15,8 @@ class FakeTools:
             raise RuntimeError("se cayó")
         if name == "missing":
             raise mcp_server.ToolError("Indica el proyecto")
+        if name == "noarg":
+            return args["targets"]
         return f"{name}:{args.get('question', '')}"
 
 
@@ -36,6 +38,7 @@ def test_tool_calls_and_errors():
     assert ok == {"content": [{"type": "text", "text": "beacon_ask:¿qué hace total?"}], "isError": False}
     assert call("missing") == {"content": [{"type": "text", "text": "Indica el proyecto"}], "isError": True}
     assert call("boom")["isError"] and "se cayó" in call("boom")["content"][0]["text"]
+    assert call("noarg") == {"content": [{"type": "text", "text": "Falta el argumento obligatorio «targets»."}], "isError": True}
 
 
 def test_beacon_tools_use_the_local_api(monkeypatch):

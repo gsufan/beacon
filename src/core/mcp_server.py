@@ -140,6 +140,8 @@ def handle(message: dict, tools) -> Optional[dict]:
             text, error = tools.call(params.get("name", ""), params.get("arguments") or {}), False
         except ToolError as e:
             text, error = str(e), True
+        except KeyError as e:
+            text, error = f"Falta el argumento obligatorio «{e.args[0]}».", True
         except Exception as e:  # noqa: BLE001 - the error goes back to the client as the tool's result
             detail = getattr(e, "detail", None) or str(e) or type(e).__name__
             text, error = f"Beacon no pudo completar la acción: {detail}", True
