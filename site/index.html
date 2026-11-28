@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beacon · Centro de apoyo al desarrollador</title>
+<meta name="description" content="Beacon: pregunta a tu código con fuentes, documéntalo y trabaja sobre las tareas del equipo sin enviar el código a terceros. Sitio de demostración de un proyecto académico.">
+<style>
+  :root {
+    --bg: #fbfaff; --surface: #ffffff; --ink: #1d1a2e; --soft: #5b5873; --line: #e6e2f3;
+    --a: #6d3df5; --b: #d63b7a; --side: #2a1550; --ok: #12925f; --chip: #f1ecff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg:#12101c; --surface:#1b1829; --ink:#efecfa; --soft:#aaa6c4; --line:#2e2a44; --chip:#2a2345; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+  a { color: var(--a); }
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 0 20px; }
+  header.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  header.top .wrap { display: flex; align-items: center; gap: 22px; height: 60px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; color: var(--ink); text-decoration: none; }
+  .logo i { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, var(--a), var(--b)); display: inline-flex; align-items: center; justify-content: center; color: #fff; font-style: normal; font-size: 15px; }
+  nav.links { display: flex; gap: 18px; margin-left: auto; font-size: 14.5px; }
+  nav.links a { color: var(--soft); text-decoration: none; }
+  nav.links a:hover { color: var(--ink); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 10px; padding: 11px 18px; font-weight: 600; font-size: 15px; cursor: pointer; text-decoration: none; }
+  .btn.primary { background: linear-gradient(90deg, var(--a), var(--b)); color: #fff; }
+  .btn.ghost { background: var(--chip); color: var(--a); }
+  .btn.small { padding: 8px 14px; font-size: 14px; }
+  .hero { padding: 64px 0 40px; }
+  .hero .grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center; }
+  .eyebrow { display: inline-block; background: var(--chip); color: var(--a); font-weight: 600; font-size: 13px; padding: 5px 11px; border-radius: 999px; }
+  h1 { font-size: clamp(32px, 4.6vw, 50px); line-height: 1.1; margin: 16px 0 14px; letter-spacing: -0.02em; }
+  h1 em { font-style: normal; background: linear-gradient(90deg, var(--a), var(--b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { font-size: 18px; color: var(--soft); max-width: 560px; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+  .shot { border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 20px 50px -20px rgba(60, 30, 140, .35); width: 100%; display: block; }
+  section { padding: 56px 0; }
+  section.alt { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  h2 { font-size: clamp(26px, 3.2vw, 34px); margin: 0 0 8px; letter-spacing: -0.01em; }
+  .sub { color: var(--soft); margin: 0 0 28px; max-width: 720px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  section.alt .card { background: var(--bg); }
+  .card h3 { margin: 6px 0 6px; font-size: 18px; }
+  .card p { margin: 0; color: var(--soft); font-size: 15px; }
+  .card .k { font-size: 13px; font-weight: 700; color: var(--a); text-transform: uppercase; letter-spacing: .04em; }
+  .feature { display: grid; grid-template-columns: 1fr 1.3fr; gap: 36px; align-items: center; margin: 34px 0; }
+  .feature.rev { grid-template-columns: 1.3fr 1fr; }
+  .feature.rev .txt { order: 2; }
+  .feature h3 { font-size: 22px; margin: 0 0 8px; }
+  .feature p, .feature li { color: var(--soft); }
+  .feature ul { padding-left: 18px; margin: 8px 0 0; }
+  .plans { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .plan { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; }
+  .plan.pop { border: 2px solid var(--a); position: relative; }
+  .plan.pop::before { content: "Más elegido"; position: absolute; top: -12px; left: 20px; background: var(--a); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+  .plan h3 { margin: 0; font-size: 18px; }
+  .price { font-size: 30px; font-weight: 700; margin: 10px 0 2px; }
+  .price small { font-size: 14px; font-weight: 500; color: var(--soft); }
+  .plan ul { padding-left: 18px; color: var(--soft); font-size: 14.5px; flex: 1; }
+  .plan .btn { justify-content: center; margin-top: 10px; }
+  .steps { counter-reset: s; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .step { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  section.alt .step { background: var(--bg); }
+  .step::before { counter-increment: s; content: counter(s); display: inline-flex; width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, var(--a), var(--b)); color: #fff; font-weight: 700; align-items: center; justify-content: center; font-size: 14px; }
+  .step h4 { margin: 10px 0 4px; font-size: 16px; }
+  .step p { margin: 0; color: var(--soft); font-size: 14.5px; }
+  .step .who { font-size: 12.5px; color: var(--a); font-weight: 600; }
+  pre { background: #1d1a2e; color: #efecfa; padding: 14px 16px; border-radius: 10px; overflow-x: auto; font-size: 13.5px; }
+  code { font-family: Consolas, "Courier New", monospace; }
+  .dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .dl .card { display: flex; flex-direction: column; gap: 10px; }
+  .dl .card .btn { align-self: flex-start; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--chip); color: var(--a); }
+  footer { padding: 34px 0 50px; color: var(--soft); font-size: 14px; border-top: 1px solid var(--line); }
+  .disclaimer { background: var(--chip); border-radius: 12px; padding: 14px 16px; color: var(--ink); font-size: 14px; margin-bottom: 18px; }
+  /* modal */
+  dialog { border: 0; border-radius: 18px; padding: 0; width: min(560px, calc(100vw - 32px)); background: var(--surface); color: var(--ink); box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+  dialog::backdrop { background: rgba(20, 10, 40, .55); }
+  .m-head { padding: 20px 22px 10px; }
+  .m-head h3 { margin: 0; font-size: 20px; }
+  .m-body { padding: 6px 22px 20px; }
+  .m-body label { display: block; font-size: 13.5px; font-weight: 600; margin: 12px 0 5px; }
+  .m-body input, .m-body select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 15px; }
+  .m-foot { display: flex; gap: 10px; justify-content: flex-end; padding: 0 22px 20px; }
+  .summary { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-top: 14px; font-size: 14.5px; }
+  .summary b { color: var(--ink); }
+  .ok { color: var(--ok); font-weight: 700; }
+  .lic { font-family: Consolas, monospace; font-size: 13px; word-break: break-all; background: var(--chip); padding: 8px 10px; border-radius: 8px; }
+  .muted { color: var(--soft); font-size: 13.5px; }
+  @media (max-width: 900px) {
+    .hero .grid, .feature, .feature.rev { grid-template-columns: 1fr; }
+    .feature.rev .txt { order: 0; }
+    .cards, .steps, .dl { grid-template-columns: 1fr; }
+    .plans { grid-template-columns: 1fr 1fr; }
+    nav.links { display: none; }
+  }
+  @media (max-width: 560px) { .plans { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#"><i>•))</i>Beacon</a>
+    <nav class="links">
+      <a href="#producto">Producto</a>
+      <a href="#como-funciona">Cómo funciona</a>
+      <a href="#planes">Planes</a>
+      <a href="#descargas">Descargas</a>
+      <a href="#preguntas">Preguntas</a>
+    </nav>
+    <button class="btn primary small" data-plan="prueba">Probar 30 días</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap grid">
+    <div>
+      <span class="eyebrow">Centro de apoyo al desarrollador</span>
+      <h1>Entiende tu código <em>sin enviarlo a terceros</em></h1>
+      <p class="lead">Beacon responde preguntas sobre el código de tu equipo citando el archivo y las líneas, lo documenta, te dice por dónde
+      empezar cada tarea del backlog y qué probar tras un cambio. Los modelos corren en tu infraestructura.</p>
+      <div class="cta">
+        <button class="btn primary" data-plan="prueba">Empezar la prueba gratuita</button>
+        <a class="btn ghost" href="#como-funciona">Ver cómo funciona</a>
+      </div>
+      <p class="muted" style="margin-top:14px">30 días con todas las funciones · sin medio de pago · hasta 5 usuarios</p>
+    </div>
+    <img class="shot" src="img/chat.jpg" alt="Chat de Beacon con una respuesta y sus fuentes citadas">
+  </div>
+</section>
+
+<section class="alt" id="producto">
+  <div class="wrap">
+    <h2>Un mismo índice del código, al servicio de todo el equipo</h2>
+    <p class="sub">Beacon no compite con los asistentes generales en el tamaño del modelo: se integra en el trabajo diario de un equipo que necesita
+    entender su propio código.</p>
+    <div class="cards">
+      <div class="card"><span class="k">Núcleo</span><h3>Preguntas con fuentes</h3><p>Cada respuesta cita archivo y líneas. Si el código no contiene la respuesta, Beacon lo dice en vez de inventarla. La documentación por archivo se actualiza sola con cada cambio.</p></div>
+      <div class="card"><span class="k">Equipo</span><h3>Roles, backlog y conocimiento</h3><p>Issues de GitHub o Jira, avisos en Slack, roles por proyecto, documentación verificada por el líder técnico y un panorama de quién conoce cada parte.</p></div>
+      <div class="card"><span class="k">Desarrollador</span><h3>Ayuda donde te trabas</h3><p>Explica un error desde su traza, dice por qué un fragmento está así, revisa tus cambios antes del pull request y funciona desde tu editor por MCP.</p></div>
+    </div>
+
+    <div class="feature">
+      <div class="txt"><h3>¿Por dónde empiezo?</h3><p>Elige una issue del backlog y Beacon busca el código relacionado: qué archivos y funciones revisar primero, con sus fuentes y quién conoce esos archivos. La respuesta se puede comentar en la issue o compartir en Slack.</p></div>
+      <img class="shot" src="img/mi-trabajo.jpg" alt="Mi trabajo con la respuesta de ¿Por dónde empiezo?">
+    </div>
+    <div class="feature rev">
+      <div class="txt"><h3>Antes del pull request</h3><p>Compara tus cambios con la rama base y te muestra qué funciones cambiaste, cuánto código depende de ellas, qué pruebas correr, qué documentación verificada quedaría obsoleta y a quién pedir revisión, con la descripción del PR ya redactada.</p></div>
+      <img class="shot" src="img/antes-del-pr.jpg" alt="Revisión antes del pull request">
+    </div>
+    <div class="feature">
+      <div class="txt"><h3>La IA redacta, el senior firma</h3><p>La documentación que genera Beacon es un borrador hasta que el líder técnico la verifica o la corrige. Las respuestas verificadas se ofrecen primero a quien pregunte algo parecido, y avisan si el código cambió.</p></div>
+      <img class="shot" src="img/verificar.jpg" alt="Documento en borrador con los botones Verificar y Corregir">
+    </div>
+    <div class="feature rev">
+      <div class="txt"><h3>Para QA, soporte y producto</h3><ul><li><b>¿Qué probar?</b> con el radio de impacto de un cambio.</li><li>Respuestas <b>sin código</b> para soporte y producto.</li><li><b>Panorama</b>: quién conoce cada módulo y su factor bus, sin medir a nadie.</li><li><b>Primeros pasos</b> para quien llega al proyecto.</li></ul></div>
+      <img class="shot" src="img/panorama.jpg" alt="Panorama del conocimiento del equipo">
+    </div>
+  </div>
+</section>
+
+<section id="como-funciona">
+  <div class="wrap">
+    <h2>Cómo funciona: Beacon Hub y Beacon Local</h2>
+    <p class="sub"><b>Beacon Hub</b> es nuestro servicio en la nube: cuentas, organización, roles, licencia, instalaciones, auditoría e integraciones. Solo guarda metadatos.
+    <b>Beacon Local</b> se instala en tu servidor, junto con los modelos: ahí se indexa el código y se responden las preguntas. El código y las preguntas nunca viajan al Hub.</p>
+    <img class="shot" src="img/arquitectura.jpg" alt="Arquitectura: Beacon Hub en la nube y Beacon Local en la organización" style="max-width:900px;margin:0 auto 34px">
+    <div class="steps">
+      <div class="step"><span class="who">Administrador · en esta página</span><h4>Contrata o empieza la prueba</h4><p>Elige un plan. Recibes el acceso a la imagen de Beacon Local y tu organización queda lista en el Hub.</p></div>
+      <div class="step"><span class="who">TI · en tu servidor</span><h4>Instala Beacon Local</h4><p>Con Docker Compose, junto a Ollama y los modelos. La imagen va compilada y solo funciona registrada en el Hub.</p></div>
+      <div class="step"><span class="who">Administrador · en Beacon</span><h4>Crea la organización y registra la instalación</h4><p>Al entrar por primera vez, Beacon se conecta al Hub, recibe su licencia arrendada y empieza a reportar un latido cada 2 minutos.</p></div>
+      <div class="step"><span class="who">Administrador · en Beacon</span><h4>Agrega el proyecto y sincroniza</h4><p>Registra el repositorio, Beacon lo indexa y genera su documentación. Conecta GitHub o Jira y Slack si los usan.</p></div>
+      <div class="step"><span class="who">Product Owner</span><h4>Invita al equipo</h4><p>Cada persona recibe un código, crea su cuenta y obtiene un rol por proyecto: desarrollador, QA, líder técnico, soporte…</p></div>
+      <div class="step"><span class="who">Todo el equipo</span><h4>A trabajar</h4><p>Mi trabajo, chat, documentación, Depurar, Antes del PR y Primeros pasos. Si alguien deja la empresa, pierde el acceso y sus instalaciones se revocan.</p></div>
+    </div>
+    <div class="cards" style="margin-top:22px">
+      <div class="card"><img class="shot" src="img/crear-org.jpg" alt="Crear organización"><p style="margin-top:10px">Crear la organización: empieza la prueba de 30 días.</p></div>
+      <div class="card"><img class="shot" src="img/roles.jpg" alt="Roles por proyecto"><p style="margin-top:10px">Roles por proyecto: cada persona ve solo lo que le corresponde.</p></div>
+      <div class="card"><img class="shot" src="img/instalaciones.jpg" alt="Instalaciones registradas"><p style="margin-top:10px">Instalaciones: revocar una borra a distancia lo que guarda.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="planes">
+  <div class="wrap">
+    <h2>Planes</h2>
+    <p class="sub">Precio por usuario al mes, en pesos chilenos. Todos incluyen actualizaciones, soporte y Beacon Hub. Beacon Local corre en tu servidor: no pagas por consulta.</p>
+    <div class="plans">
+      <div class="plan"><h3>Prueba</h3><div class="price">$0 <small>30 días</small></div><ul><li>Todas las funciones</li><li>Hasta 5 usuarios</li><li>Sin medio de pago</li></ul><button class="btn ghost" data-plan="prueba">Empezar la prueba</button></div>
+      <div class="plan pop"><h3>Equipo</h3><div class="price">$14.990 <small>usuario/mes</small></div><ul><li>Hasta 15 usuarios</li><li>GitHub o Jira, y Slack</li><li>Verificación del líder técnico y Panorama</li></ul><button class="btn primary" data-plan="equipo">Contratar Equipo</button></div>
+      <div class="plan"><h3>Empresa</h3><div class="price">$11.990 <small>usuario/mes</small></div><ul><li>Hasta 60 usuarios</li><li>Varios proyectos y equipos</li><li>Menor precio por usuario</li></ul><button class="btn ghost" data-plan="empresa">Contratar Empresa</button></div>
+      <div class="plan"><h3>A medida</h3><div class="price">Conversemos</div><ul><li>Más usuarios o modelos mayores</li><li>Varias GPU</li><li>Beacon Hub en tu propia infraestructura</li></ul><button class="btn ghost" data-plan="medida">Solicitar propuesta</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="descargas">
+  <div class="wrap">
+    <h2>Descargas</h2>
+    <p class="sub">En producción, la imagen de Beacon Local se descarga del registro privado de Almenara con las credenciales que recibe el cliente al contratar.
+    En esta demostración, ambas partes se levantan desde el repositorio del proyecto.</p>
+    <div class="dl">
+      <div class="card"><span class="tag">Para tu servidor</span><h3>Beacon Local</h3><p>Indexa el código y responde con modelos locales. Requiere Docker y una GPU de 8 GB recomendada.</p>
+        <pre><code>git clone https://github.com/gsufan/beacon.git
+cd beacon
+docker compose -f docker-compose.yml \
+  -f docker-compose.comercial.yml up -d --build</code></pre>
+        <a class="btn ghost small" href="https://github.com/gsufan/beacon/blob/main/docker-compose.comercial.yml">Ver docker-compose.comercial.yml</a></div>
+      <div class="card"><span class="tag">Lo operamos nosotros</span><h3>Beacon Hub</h3><p>Corre en nuestra nube; no se instala. Para el plan A medida, o para probar todo en un solo equipo, se levanta como un contenedor más (el mismo compose lo incluye) o con:</p>
+        <pre><code>beacon-hub --port 8100 --data hub-data</code></pre>
+        <a class="btn ghost small" href="https://github.com/gsufan/beacon/blob/main/docs/es/modo-equipo.md">Guía del modo equipo</a></div>
+      <div class="card"><span class="tag">Documentación</span><h3>Manual de usuario</h3><p>Puesta en marcha, administración, el día a día de cada rol y Beacon en el editor, con capturas reales (34 páginas).</p>
+        <a class="btn primary small" href="Beacon_Manual_de_Usuario.pdf" download>Descargar el manual (PDF)</a>
+        <p class="muted">También: <a href="https://github.com/gsufan/beacon/blob/main/docs/es/uso.md">uso</a> · <a href="https://github.com/gsufan/beacon/blob/main/docs/es/instalacion-manual.md">instalación</a> · <a href="https://github.com/gsufan/beacon/blob/main/docs/es/licencia-y-terminos.md">licencia y términos</a></p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="preguntas">
+  <div class="wrap">
+    <h2>Preguntas frecuentes</h2>
+    <div class="cards">
+      <div class="card"><h3>¿Mi código sale de la empresa?</h3><p>No. El código, el índice y las preguntas quedan en Beacon Local. Al Hub solo van metadatos: personas, roles, licencia y auditoría sin texto.</p></div>
+      <div class="card"><h3>¿Qué hardware necesito?</h3><p>Un servidor con GPU de 8 GB de memoria de video atiende a un equipo: unos 5 s por respuesta y hasta 8 consultas simultáneas.</p></div>
+      <div class="card"><h3>¿Qué pasa si dejo de pagar?</h3><p>La licencia vence sola y Beacon Local deja de atender. Si se revoca una instalación, borra lo que guarda en su siguiente contacto.</p></div>
+      <div class="card"><h3>¿Funciona con Jira y Slack?</h3><p>Sí: el backlog puede venir de GitHub o Jira Cloud, y Beacon avisa en un canal de Slack y permite compartir respuestas.</p></div>
+      <div class="card"><h3>¿Y desde el editor?</h3><p>Sí: <code>beacon mcp</code> conecta Beacon al chat de VS Code, Claude Code u otro cliente MCP, con cinco herramientas.</p></div>
+      <div class="card"><h3>¿Las respuestas son siempre correctas?</h3><p>No. El modelo local puede equivocarse; por eso cada respuesta cita sus fuentes para verificarla, y el líder técnico puede firmar las correctas.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="disclaimer"><b>Sitio de demostración.</b> Almenara Software SpA es una empresa ficticia y los precios son un ejercicio académico del
+    Proyecto de Título «Beacon» (Ingeniería en Informática, INACAP, 2026). La contratación de esta página es una simulación: no se cobra
+    nada, no se crea ninguna cuenta y los datos del formulario no salen de tu navegador.</div>
+    <div>© 2026 Beacon · Almenara Software SpA (ficticia) · <a href="https://github.com/gsufan/beacon">Repositorio</a></div>
+  </div>
+</footer>
+
+<dialog id="checkout">
+  <form method="dialog" id="checkout-form">
+    <div class="m-head"><h3 id="m-title">Empezar la prueba</h3><p class="muted" id="m-sub" style="margin:4px 0 0"></p></div>
+    <div class="m-body" id="m-fields">
+      <label for="f-org">Nombre de la organización</label>
+      <input id="f-org" required placeholder="Constructora Andes SpA" autocomplete="off">
+      <label for="f-name">Tu nombre</label>
+      <input id="f-name" required placeholder="Camila Rojas" autocomplete="off">
+      <label for="f-email">Correo del administrador</label>
+      <input id="f-email" type="email" required placeholder="camila@empresa.cl" autocomplete="off">
+      <label for="f-users">Usuarios</label>
+      <input id="f-users" type="number" min="1" value="8">
+      <div class="summary" id="m-summary"></div>
+      <p class="muted" style="margin-top:12px">Simulación académica: no se pide medio de pago, no se cobra nada y estos datos no se envían a ningún lugar.</p>
+    </div>
+    <div class="m-body" id="m-done" hidden></div>
+    <div class="m-foot">
+      <button class="btn ghost small" value="cancel" formnovalidate id="m-cancel">Cancelar</button>
+      <button class="btn primary small" id="m-confirm" value="ok">Confirmar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  const PLANS = {
+    prueba: { name: "Prueba", price: 0, max: 5, title: "Empezar la prueba gratuita", sub: "30 días con todas las funciones, sin medio de pago." },
+    equipo: { name: "Equipo", price: 14990, max: 15, title: "Contratar el plan Equipo", sub: "$14.990 por usuario al mes, hasta 15 usuarios." },
+    empresa: { name: "Empresa", price: 11990, max: 60, title: "Contratar el plan Empresa", sub: "$11.990 por usuario al mes, hasta 60 usuarios." },
+    medida: { name: "A medida", price: null, max: 500, title: "Solicitar una propuesta A medida", sub: "Te contactamos para dimensionar usuarios, modelos y GPU." },
+  };
+  const $ = (id) => document.getElementById(id);
+  const dlg = $("checkout");
+  let plan = "prueba";
+  const clp = (n) => "$" + n.toLocaleString("es-CL");
+
+  function summary() {
+    const p = PLANS[plan];
+    let users = Math.max(1, parseInt($("f-users").value || "1", 10));
+    if (users > p.max) { users = p.max; $("f-users").value = users; }
+    const until = new Date(Date.now() + 30 * 864e5).toLocaleDateString("es-CL");
+    if (p.price === null) return `<b>${p.name}</b> · ${users} usuarios · propuesta personalizada.`;
+    if (p.price === 0) return `<b>Prueba</b> · hasta 5 usuarios · vigente hasta el <b>${until}</b> · total <b>$0</b>.`;
+    return `<b>${p.name}</b> · ${users} usuarios × ${clp(p.price)} = <b>${clp(users * p.price)}</b> al mes · se renueva cada 30 días.`;
+  }
+
+  function open(which) {
+    plan = which;
+    const p = PLANS[plan];
+    $("m-title").textContent = p.title;
+    $("m-sub").textContent = p.sub;
+    $("m-fields").hidden = false;
+    $("m-done").hidden = true;
+    $("m-confirm").hidden = false;
+    $("m-cancel").textContent = "Cancelar";
+    $("m-confirm").textContent = p.price === null ? "Enviar solicitud" : p.price === 0 ? "Empezar la prueba" : "Confirmar contratación (pago simulado)";
+    $("f-users").max = p.max;
+    $("m-summary").innerHTML = summary();
+    dlg.showModal();
+  }
+
+  document.querySelectorAll("[data-plan]").forEach((b) => b.addEventListener("click", () => open(b.dataset.plan)));
+  $("f-users").addEventListener("input", () => { $("m-summary").innerHTML = summary(); });
+
+  $("checkout-form").addEventListener("submit", (e) => {
+    if (e.submitter && e.submitter.value === "cancel") return;
+    e.preventDefault();
+    if (!$("checkout-form").reportValidity()) return;
+    const p = PLANS[plan];
+    const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const org = esc($("f-org").value.trim());
+    const email = esc($("f-email").value.trim());
+    const code = "ALM-" + Math.random().toString(36).slice(2, 6).toUpperCase() + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+    const head = p.price === null
+      ? `<p class="ok">Solicitud registrada (simulación)</p><p>Te escribiríamos a <b>${email}</b> para preparar la propuesta de <b>${org}</b>, incluida la opción de alojar Beacon Hub en tu infraestructura.</p>`
+      : `<p class="ok">${p.price === 0 ? "Prueba activada" : "Contratación confirmada"} (simulación)</p><p>Organización <b>${org}</b> · plan <b>${p.name}</b>. Recibirías en <b>${email}</b> el acceso al registro de imágenes y tu código de cliente:</p><div class="lic">${code}</div>`;
+    $("m-done").innerHTML = head + `
+      <p style="margin-top:14px"><b>Siguientes pasos</b></p>
+      <ol style="padding-left:18px;margin:6px 0">
+        <li>Instala Beacon Local en tu servidor (sección <a href="#descargas">Descargas</a>).</li>
+        <li>Abre Beacon, elige «Crear organización» y registra la instalación en el Hub.</li>
+        <li>Agrega tu repositorio, sincroniza e invita a tu equipo.</li>
+      </ol>
+      <p class="muted">El detalle, con capturas, está en el <a href="Beacon_Manual_de_Usuario.pdf">manual de usuario</a>.</p>`;
+    $("m-fields").hidden = true;
+    $("m-done").hidden = false;
+    $("m-confirm").hidden = true;
+    $("m-cancel").textContent = "Cerrar";
+  });
+</script>
+</body>
+</html>
