@@ -27,6 +27,13 @@ describe("useLanguage", () => {
     expect(result.current.t("nav_chat")).toBe("Chat"); // same in both languages
     expect(result.current.t("nav_settings")).toBe("Settings"); // this one differs
   });
+
+  it("vuelve al español si el idioma guardado no es válido", () => {
+    localStorage.setItem("beacon:language", "");
+    const { result } = renderHook(() => useLanguage(), { wrapper: LanguageProvider });
+    expect(result.current.language).toBe("es");
+    expect(result.current.t("nav_chat")).toBe("Chat");
+  });
 });
 
 describe("LanguageSelector", () => {

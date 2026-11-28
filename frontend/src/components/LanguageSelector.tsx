@@ -13,7 +13,7 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>(
-    () => (localStorage.getItem("beacon:language") as Language) ?? "es"
+    () => (localStorage.getItem("beacon:language") === "en" ? "en" : "es")
   );
 
   const setLanguage = (lang: Language) => {
