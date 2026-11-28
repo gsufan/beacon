@@ -91,6 +91,7 @@ export interface Commit {
   sha: string;
   message: string;
   author: string;
+  login?: string | null;
   date: string;
   url: string;
   issues: number[];

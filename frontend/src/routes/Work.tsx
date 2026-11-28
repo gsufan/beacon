@@ -86,7 +86,7 @@ function IssueCard({ issue, active, onStart }: { issue: Issue; active: boolean; 
           </span>
           <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
             {issue.assignees.map((a) => (
-              <Avatar key={a} name={a} size={18} />
+              <Avatar key={a} name={a} size={18} login={issue.source === "github" ? a : null} />
             ))}
             {issue.assignees.length > 0 ? issue.assignees.join(", ") : t("work_unassigned")}
             {issue.state && issue.source === "jira" && <> · {issue.state}</>} · {relativeDate(issue.updated_at, language)}
@@ -125,7 +125,7 @@ function ActivityList({ commits }: { commits: Commit[] }) {
     <ul className="flex flex-col">
       {commits.map((c) => (
         <li key={c.sha} className="flex gap-3 border-b border-line py-2.5 last:border-0">
-          <Avatar name={c.author} size={24} />
+          <Avatar name={c.author} size={24} login={c.login} />
           <div className="flex min-w-0 flex-col gap-0.5 text-sm">
             <a href={c.url} target="_blank" rel="noreferrer" className="break-words hover:underline">
               {c.message}

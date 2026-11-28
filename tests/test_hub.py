@@ -173,7 +173,7 @@ def test_github_issues_and_activity_are_metadata_of_the_linked_repository(client
     client.patch(f"/users/{me}", json={"github_login": "luis"}, headers=admin)
     assert client.get("/projects/api/github/issues?mine=true", headers=admin).json()["issues"] == []
     commit = client.get("/projects/api/github/activity", headers=admin).json()["commits"][0]
-    assert commit["author"] == "ana" and commit["issues"] == [7] and commit["message"] == "fix: normaliza tildes (#7)"
+    assert commit["author"] == "ana" and commit["login"] == "ana" and commit["issues"] == [7] and commit["message"] == "fix: normaliza tildes (#7)"
     assert client.get("/projects/api/github/issues/7", headers=admin).json()["title"] == "Login falla con tildes"
 
 

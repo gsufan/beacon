@@ -90,6 +90,7 @@ class GitHubClient:
                 "sha": c["sha"][:7],
                 "message": message.split("\n", 1)[0][:200],
                 "author": (c.get("author") or {}).get("login") or c["commit"]["author"]["name"],
+                "login": (c.get("author") or {}).get("login"),
                 "date": c["commit"]["author"]["date"],
                 "url": c["html_url"],
                 "issues": issue_refs(message),

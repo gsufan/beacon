@@ -1,4 +1,6 @@
-// Small colored elements: avatars with initials, Scrum role badges and labels. The color is stable per text.
+// Small colored elements: avatars (GitHub photo when the login is known, initials otherwise), Scrum role badges and labels.
+import { useState } from "react";
+
 const PALETTE = [1, 2, 3, 4, 5, 6];
 
 export function colorOf(text: string): number {
@@ -7,7 +9,23 @@ export function colorOf(text: string): number {
   return PALETTE[h % PALETTE.length];
 }
 
-export function Avatar({ name, size = 28 }: { name: string; size?: number }) {
+export function Avatar({ name, size = 28, login }: { name: string; size?: number; login?: string | null }) {
+  const [failed, setFailed] = useState(false);
+  if (login && !failed) {
+    return (
+      <img
+        src={`https://avatars.githubusercontent.com/${encodeURIComponent(login)}?s=${Math.round(size * 2)}`}
+        alt=""
+        aria-hidden="true"
+        width={size}
+        height={size}
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className="inline-block shrink-0 rounded-full bg-line object-cover"
+        style={{ width: size, height: size }}
+      />
+    );
+  }
   const initials = name
     .split(/\s+/)
     .filter(Boolean)

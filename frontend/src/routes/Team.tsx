@@ -154,7 +154,7 @@ export default function Team() {
                 <tr key={u.id} className={`border-b border-line last:border-0 ${u.active ? "" : "text-muted"}`}>
                   <td className="px-4 py-2">
                     <span className="inline-flex items-center gap-2">
-                      <Avatar name={u.name} size={24} />
+                      <Avatar name={u.name} size={24} login={u.github_login} />
                       {u.name}
                     </span>
                     {u.is_admin ? <span className="ml-2"><RoleBadge role="admin" label={t("role_admin")} /></span> : null}
@@ -313,7 +313,7 @@ export default function Team() {
                 {p.members.map((m) => (
                   <li key={m.id} className="flex items-center justify-between gap-2 py-1.5">
                     <span className="flex items-center gap-2">
-                      <Avatar name={m.name} size={24} />
+                      <Avatar name={m.name} size={24} login={m.github_login} />
                       {m.name}
                     </span>
                     {canManage(p) ? (
