@@ -25,6 +25,7 @@
   .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
   .skip { position: absolute; left: -999px; top: 8px; background: var(--surface); padding: 8px 12px; border-radius: 8px; z-index: 20; }
   .skip:focus { left: 8px; }
+  .skip-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   /* header */
   header.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
@@ -100,26 +101,46 @@
   .who { display: block; margin-top: 10px; font-size: 12.5px; color: var(--a); font-weight: 600; }
 
   /* plans */
-  .trial { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; background: var(--chip); border-radius: 16px; padding: 18px 22px; margin-bottom: 22px; }
+  .trial { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; background: var(--chip); border-radius: 16px; padding: 18px 22px; margin-bottom: 26px; }
   .trial p { margin: 0; }
-  .calc { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 0 22px; }
+  .calc { background: var(--bg); border: 1px solid var(--line); border-radius: 16px; padding: 18px 22px 14px; margin: 0 0 30px; }
+  .calc-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .calc label { font-weight: 600; }
-  .calc input[type=range] { flex: 1; min-width: 200px; accent-color: var(--a); }
-  .calc output { font-weight: 700; min-width: 7ch; }
+  .calc output { font-weight: 700; }
+  .calc output span { color: var(--a); }
+  .calc input[type=range] { width: 100%; margin: 14px 0 0; accent-color: var(--a); }
+  .bands { display: grid; grid-template-columns: 11.25fr 37.5fr 51.25fr; gap: 4px; margin-top: 6px; }
+  .bands div { border-top: 5px solid var(--line); padding-top: 6px; font-size: 13px; color: var(--soft); transition: border-color .15s, color .15s; white-space: nowrap; }
+  .bands div b { display: block; color: var(--ink); font-size: 13.5px; }
+  .bands div.on { border-top-color: var(--a); color: var(--ink); }
   .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
   .plan { background: var(--bg); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; position: relative; transition: border-color .15s, box-shadow .15s; }
   .plan.match { border: 2px solid var(--a); box-shadow: 0 18px 40px -24px var(--a); }
   .plan .badge { position: absolute; top: -12px; left: 22px; background: var(--a); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
-  .plan h3 { margin: 0; font-size: 19px; }
-  .plan .range { color: var(--soft); font-size: 14.5px; margin: 2px 0 0; }
-  .price { font-size: 34px; font-weight: 700; margin: 14px 0 0; letter-spacing: -0.02em; }
+  .plan h3 { margin: 0; font-size: 20px; }
+  .plan .for { color: var(--soft); font-size: 14.5px; margin: 2px 0 0; }
+  .seats-pill { align-self: flex-start; margin-top: 12px; font-size: 13.5px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: var(--chip); color: var(--a); }
+  .price { font-size: 36px; font-weight: 700; margin: 12px 0 0; letter-spacing: -0.02em; }
   .price small { font-size: 14px; font-weight: 500; color: var(--soft); letter-spacing: 0; }
-  .total { color: var(--soft); font-size: 14px; min-height: 22px; margin: 2px 0 6px; }
+  .total { color: var(--soft); font-size: 14px; margin: 2px 0 4px; }
   .total b { color: var(--ink); }
-  .plan ul { padding-left: 0; list-style: none; color: var(--soft); font-size: 15px; flex: 1; margin: 10px 0 18px; }
+  .save { display: block; font-weight: 700; color: var(--ok); }
+  .plan .inc { font-size: 14px; font-weight: 600; margin: 16px 0 0; }
+  .plan ul { padding-left: 0; list-style: none; color: var(--soft); font-size: 15px; flex: 1; margin: 6px 0 18px; }
   .plan li { padding-left: 24px; position: relative; margin: 7px 0; }
   .plan li::before { content: ""; position: absolute; left: 3px; top: 8px; width: 10px; height: 6px; border-left: 2px solid var(--ok); border-bottom: 2px solid var(--ok); transform: rotate(-45deg); }
-  .fine { color: var(--soft); font-size: 13.5px; margin: 16px 0 0; }
+  .compare-wrap { margin-top: 30px; border: 0; text-align: center; }
+  .compare-wrap > summary { display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px; border: 1px solid var(--line); border-radius: 10px; font-size: 15px; background: var(--bg); }
+  .compare-wrap > summary::after { position: static; font-size: 20px; line-height: 1; }
+  .compare-scroll { overflow-x: auto; margin-top: 16px; text-align: left; }
+  table.compare { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 15px; background: var(--bg); }
+  .compare th, .compare td { padding: 11px 14px; border-bottom: 1px solid var(--line); text-align: center; }
+  .compare th:first-child, .compare td:first-child { text-align: left; }
+  .compare thead th { background: var(--chip); }
+  .compare tr.grp td { background: var(--surface); font-weight: 700; font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--a); text-align: left; }
+  .compare .y { color: var(--ok); font-weight: 700; }
+  .compare .n { color: var(--soft); }
+  .fine { color: var(--soft); font-size: 13.5px; margin: 18px 0 0; }
 
   /* downloads */
   .dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
@@ -300,20 +321,36 @@
   <div class="wrap">
     <div class="center">
       <h2>Planes según el tamaño de tu equipo</h2>
-      <p class="sub">Precio por usuario al mes. Beacon corre en tu servidor, así que no pagas por consulta.</p>
+      <p class="sub">Todos los planes tienen todas las funciones. Mientras más personas lo usan, menos pagas por cada una.</p>
     </div>
     <div class="trial">
       <p><b>Todos los planes parten con 30 días gratis.</b> Todas las funciones, hasta 5 usuarios y sin medio de pago.</p>
       <button class="btn primary small" data-plan="trial">Empezar la prueba</button>
     </div>
     <div class="calc">
-      <label for="seats">¿Cuántas personas lo usarían?</label>
-      <input type="range" id="seats" min="1" max="80" value="8" aria-describedby="seats-out">
-      <output id="seats-out" for="seats">8 personas</output>
+      <div class="calc-top"><label for="seats">¿Cuántas personas usarían Beacon?</label>
+        <output id="seats-out" for="seats" aria-live="polite"></output></div>
+      <input type="range" id="seats" min="1" max="80" value="8">
+      <div class="bands" aria-hidden="true">
+        <div data-band="equipo"><b>1 a 9</b>Equipo</div>
+        <div data-band="crecimiento"><b>10 a 39</b>Crecimiento</div>
+        <div data-band="empresa"><b>40 o más</b>Empresa</div>
+      </div>
     </div>
     <div class="plans" id="plans"></div>
-    <p class="fine">Valores referenciales en pesos chilenos, más IVA. Todos los planes incluyen actualizaciones, soporte y Beacon Hub.
-    El hardware del servidor corre por cuenta de la organización.</p>
+
+    <details class="compare-wrap">
+      <summary>Comparar los planes en detalle</summary>
+      <div class="compare-scroll">
+        <table class="compare">
+          <thead><tr><th scope="col">Qué incluye</th><th scope="col">Equipo</th><th scope="col">Crecimiento</th><th scope="col">Empresa</th></tr></thead>
+          <tbody id="compare-body"></tbody>
+        </table>
+      </div>
+    </details>
+    <p class="fine">Valores referenciales en pesos chilenos, más IVA, por usuario activo al mes. Incluyen actualizaciones, soporte y Beacon Hub;
+    el hardware del servidor corre por cuenta de la organización. Más de 200 usuarios o requisitos propios, como el inicio de sesión con el
+    directorio de la empresa, se cotizan aparte.</p>
   </div>
 </section>
 
@@ -348,7 +385,8 @@ docker compose -f docker-compose.yml \
       <details><summary>¿Funciona con Jira y Slack?</summary><p>Sí. El backlog puede venir de GitHub o de Jira Cloud, y Beacon avisa en un canal de Slack y permite compartir respuestas ahí.</p></details>
       <details><summary>¿Lo puedo usar desde mi editor?</summary><p>Sí. Beacon se conecta al chat de VS Code, Claude Code u otro cliente compatible con MCP.</p></details>
       <details><summary>¿Qué pasa si dejo de pagar?</summary><p>La licencia vence sola y Beacon Local deja de responder hasta renovarla. Si se revoca una instalación, borra lo que guarda en su siguiente contacto con el Hub.</p></details>
-      <details><summary>¿Puedo cambiar de plan?</summary><p>Sí. El plan se ajusta al número de personas: al pasar de 9 o de 39 usuarios, cambias al plan siguiente desde la página Equipo de Beacon.</p></details>
+      <details><summary>¿Puedo cambiar de plan?</summary><p>Sí. El plan depende del número de usuarios activos: si el equipo pasa de 9 personas, cambias a Crecimiento, y desde 40, a Empresa, con un precio por usuario menor. El cambio se hace desde la página Equipo de Beacon.</p></details>
+      <details><summary>¿Qué cuenta como usuario?</summary><p>Cada persona con una cuenta activa en la organización, sea cual sea su rol. Si desactivas a alguien, deja de contar desde ese momento.</p></details>
     </div>
   </div>
 </section>
@@ -393,33 +431,69 @@ docker compose -f docker-compose.yml \
 
 <script>
   const PLANS = [
-    { id: "equipo", name: "Equipo", min: 1, max: 9, price: 6000, items: ["Todas las funciones de Beacon", "GitHub o Jira, y Slack", "Soporte por correo en horario hábil"] },
-    { id: "crecimiento", name: "Crecimiento", min: 10, max: 39, price: 10000, badge: "Más elegido", items: ["Todo lo del plan Equipo", "Soporte prioritario", "Acompañamiento en la instalación"] },
-    { id: "empresa", name: "Empresa", min: 40, max: 500, price: 16000, items: ["Todo lo del plan Crecimiento", "Beacon Hub en tu propia infraestructura, si lo prefieres", "Varias GPU y modelos mayores", "Soporte con tiempos de respuesta acordados"] },
+    { id: "equipo", name: "Equipo", min: 1, max: 9, price: 18000, for: "Para un equipo de desarrollo",
+      items: ["Soporte por correo en horario hábil", "Actualizaciones incluidas", "Instalación guiada con el manual"] },
+    { id: "crecimiento", name: "Crecimiento", min: 10, max: 39, price: 15000, badge: "Más elegido", for: "Para varios equipos o un área completa",
+      items: ["Soporte prioritario", "Acompañamiento en la instalación", "Revisión del hardware con tu equipo de TI"] },
+    { id: "empresa", name: "Empresa", min: 40, max: 500, price: 10000, for: "Para toda la organización",
+      items: ["Soporte con tiempos de respuesta acordados", "Beacon Hub en tu propia infraestructura, si lo prefieres", "Asesoría para varias GPU o modelos mayores"] },
+  ];
+  const COMPARE = [
+    ["Usuarios", "1 a 9", "10 a 39", "40 o más"],
+    ["Precio por usuario al mes", "$18.000", "$15.000", "$10.000"],
+    ["#Funciones"],
+    ["Preguntas al código con archivo y líneas citados", 1, 1, 1],
+    ["Documentación automática, verificada por el líder técnico", 1, 1, 1],
+    ["Mi trabajo: ¿Por dónde empiezo?, plan de implementación y ¿Qué probar?", 1, 1, 1],
+    ["Depurar, ¿Por qué está así? y revisión antes del PR", 1, 1, 1],
+    ["Panorama del conocimiento y Primeros pasos", 1, 1, 1],
+    ["Respuestas sin código para soporte y producto", 1, 1, 1],
+    ["Beacon en el editor (VS Code, Claude Code y otros clientes MCP)", 1, 1, 1],
+    ["Proyectos y consultas", "Sin límite", "Sin límite", "Sin límite"],
+    ["#Integraciones y seguridad"],
+    ["GitHub o Jira Cloud, y Slack", 1, 1, 1],
+    ["Roles por proyecto y auditoría de quién hizo qué", 1, 1, 1],
+    ["Revocación de instalaciones con borrado remoto", 1, 1, 1],
+    ["#Soporte y despliegue"],
+    ["Soporte", "Correo, horario hábil", "Prioritario", "Tiempos acordados"],
+    ["Acompañamiento en la instalación", 0, 1, 1],
+    ["Beacon Hub en tu infraestructura", 0, 0, "Opcional"],
+    ["Asesoría para varias GPU o modelos mayores", 0, 0, 1],
   ];
   const TRIAL_MAX = 5;
   const $ = (id) => document.getElementById(id);
   const clp = (n) => "$" + n.toLocaleString("es-CL");
   const planFor = (n) => PLANS.find((p) => n >= p.min && n <= p.max) || PLANS[PLANS.length - 1];
-  const range = (p) => (p.max >= 500 ? `${p.min} o más usuarios` : `${p.min} a ${p.max} usuarios`);
+  const range = (p) => (p.max >= 500 ? `${p.min} usuarios o más` : `De ${p.min} a ${p.max} usuarios`);
+  const people = (n) => `${n} ${n === 1 ? "persona" : "personas"}`;
 
-  // Plans and the seat calculator
+  // Plans, seat calculator and comparison
   function renderPlans() {
     const n = parseInt($("seats").value, 10);
-    $("seats-out").textContent = n >= 80 ? "80 o más" : `${n} ${n === 1 ? "persona" : "personas"}`;
     const current = planFor(n);
+    $("seats-out").innerHTML = `${n >= 80 ? "80 o más personas" : people(n)}: plan <span>${current.name}</span>, ${clp(n * current.price)} al mes`;
+    document.querySelectorAll("[data-band]").forEach((d) => d.classList.toggle("on", d.dataset.band === current.id));
     $("plans").innerHTML = PLANS.map((p) => {
       const match = p.id === current.id;
+      const save = Math.round((1 - p.price / PLANS[0].price) * 100);
+      const example = match ? n : p.min;
       return `<div class="plan${match ? " match" : ""}">${p.badge ? `<span class="badge">${p.badge}</span>` : ""}
-        <h3>${p.name}</h3><p class="range">${range(p)}</p>
+        <h3>${p.name}</h3><p class="for">${p.for}</p>
+        <span class="seats-pill">${range(p)}</span>
         <div class="price">${clp(p.price)} <small>por usuario al mes</small></div>
-        <div class="total">${match ? `Para ${n} ${n === 1 ? "persona" : "personas"}: <b>${clp(n * p.price)}</b> al mes` : ""}</div>
+        <div class="total">${match ? "Para" : "Desde"} ${people(example)}: <b>${clp(example * p.price)}</b> al mes${save > 0 ? `<span class="save">${save} % menos por usuario</span>` : ""}</div>
+        <p class="inc">Todas las funciones de Beacon, más:</p>
         <ul>${p.items.map((i) => `<li>${i}</li>`).join("")}</ul>
         <button class="btn ${match ? "primary" : "ghost"} block" data-plan="${p.id}">Contratar ${p.name}</button></div>`;
     }).join("");
   }
   $("seats").addEventListener("input", renderPlans);
   renderPlans();
+  const cell = (v) => (v === 1 ? '<td class="y"><span aria-hidden="true">✓</span><span class="skip-sr">Incluido</span></td>'
+    : v === 0 ? '<td class="n"><span aria-hidden="true">—</span><span class="skip-sr">No incluido</span></td>' : `<td>${v}</td>`);
+  $("compare-body").innerHTML = COMPARE.map((r) => r[0].startsWith("#")
+    ? `<tr class="grp"><td colspan="4">${r[0].slice(1)}</td></tr>`
+    : `<tr><td>${r[0]}</td>${r.slice(1).map(cell).join("")}</tr>`).join("");
 
   // Mobile menu and active section
   const nav = $("nav");

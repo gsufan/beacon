@@ -30,9 +30,9 @@ REFRESH_GRACE = 12 * 3600
 TRIAL_DAYS = 30
 PLANS = {
     "trial": {"label": "Prueba", "min_users": 1, "seats": 5, "price_per_user": 0},
-    "equipo": {"label": "Equipo", "min_users": 1, "seats": 9, "price_per_user": 6000},
-    "crecimiento": {"label": "Crecimiento", "min_users": 10, "seats": 39, "price_per_user": 10000},
-    "empresa": {"label": "Empresa", "min_users": 40, "seats": 500, "price_per_user": 16000},  # 500: open-ended tier
+    "equipo": {"label": "Equipo", "min_users": 1, "seats": 9, "price_per_user": 18000},
+    "crecimiento": {"label": "Crecimiento", "min_users": 10, "seats": 39, "price_per_user": 15000},
+    "empresa": {"label": "Empresa", "min_users": 40, "seats": 500, "price_per_user": 10000},  # 500: open-ended tier
 }
 _PROJECT_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 # Actions reported by Beacon Local that the team hears about in Slack (queries are not announced).
