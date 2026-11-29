@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../components/AuthProvider";
 import { Avatar, LabelChip } from "../components/Colorful";
+import { PersonAvatar } from "../components/PersonAvatar";
 import { useLanguage } from "../components/LanguageSelector";
 import MarkdownViewer from "../components/MarkdownViewer";
 import { useProject } from "../components/ProjectSelector";
@@ -158,7 +159,7 @@ function ExpertsBox({ projectId, result }: { projectId: string; result: StartIss
       <ul className="flex flex-col gap-1.5">
         {data.overall.map((a) => (
           <li key={a.name} className="flex items-center gap-2">
-            <Avatar name={a.name} size={22} />
+            <PersonAvatar name={a.name} size={22} />
             <span className="font-medium">{a.name}</span>
             <span className="text-xs text-muted">{t("work_experts_commits", { n: a.commits })}</span>
           </li>

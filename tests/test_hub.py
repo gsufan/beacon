@@ -35,7 +35,17 @@ def _fake_github(request: httpx.Request) -> httpx.Response:
                                           "commit": {"message": "fix: normaliza tildes (#7)\n\ndetalle",
                                                      "author": {"name": "Ana", "date": "2026-11-25T09:00:00Z"}},
                                           "author": {"login": "ana"}}])
+    if path == "/search/commits":
+        SEARCHES.append(request.url.params["q"])
+        if "Ana Pérez" in request.url.params["q"]:
+            return httpx.Response(200, json={"items": [{"commit": {"author": {"name": "Ana Pérez"}}, "author": {"login": "ana"}}]})
+        if "Límite" in request.url.params["q"]:
+            return httpx.Response(403, json={"message": "rate limit"})
+        return httpx.Response(200, json={"items": []})
     return httpx.Response(404, json={})
+
+
+SEARCHES: list = []
 
 
 @pytest.fixture
@@ -175,6 +185,20 @@ def test_github_issues_and_activity_are_metadata_of_the_linked_repository(client
     commit = client.get("/projects/api/github/activity", headers=admin).json()["commits"][0]
     assert commit["author"] == "ana" and commit["login"] == "ana" and commit["issues"] == [7] and commit["message"] == "fix: normaliza tildes (#7)"
     assert client.get("/projects/api/github/issues/7", headers=admin).json()["title"] == "Login falla con tildes"
+
+
+def test_people_logins_come_from_commit_search_and_are_cached(client):
+    admin = _auth(_signup(client))
+    client.post("/projects", json={"id": "api", "name": "API", "github_repo": "acme/api"}, headers=admin)
+    SEARCHES.clear()
+    r = client.post("/projects/api/github/people", json={"names": ["Ana Pérez", "Nadie"]}, headers=admin).json()
+    assert r["logins"] == {"Ana Pérez": "ana", "Nadie": None}
+    client.post("/projects/api/github/people", json={"names": ["Ana Pérez"]}, headers=admin)
+    assert len(SEARCHES) == 2  # the second request used the cache
+    # if GitHub stops answering, the rest stays unresolved and is not cached as "no login"
+    r = client.post("/projects/api/github/people", json={"names": ["Límite", "Otra"]}, headers=admin).json()
+    assert r["logins"] == {}
+    assert ("acme/api", "límite") not in client.hub.people_logins
 
 
 def test_repository_names_and_issue_references():

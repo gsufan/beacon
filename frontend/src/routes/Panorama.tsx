@@ -1,7 +1,7 @@
 import { BookCheck, CalendarRange, Gauge, Network, Radar, Send, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth } from "../components/AuthProvider";
-import { Avatar } from "../components/Colorful";
+import { PersonAvatar } from "../components/PersonAvatar";
 import { ImpactView } from "../components/IssueTools";
 import { useLanguage } from "../components/LanguageSelector";
 import { useProject } from "../components/ProjectSelector";
@@ -78,7 +78,7 @@ function KnowledgeTab({ projectId }: { projectId: string }) {
                       <span className="flex flex-wrap gap-2">
                         {m.experts.slice(0, 3).map((e) => (
                           <span key={e.name} className="inline-flex items-center gap-1">
-                            <Avatar name={e.name} size={18} /> {e.name} <span className="text-muted">({e.commits})</span>
+                            <PersonAvatar name={e.name} size={18} /> {e.name} <span className="text-muted">({e.commits})</span>
                           </span>
                         ))}
                       </span>

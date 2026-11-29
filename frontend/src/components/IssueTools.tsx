@@ -1,6 +1,6 @@
 import { GitCommit, Link2, Radar, Users } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Avatar } from "./Colorful";
+import { PersonAvatar } from "./PersonAvatar";
 import { useLanguage } from "./LanguageSelector";
 import { ApiError } from "../lib/api";
 import { hub, type Impact, type Issue, type IssueCode, type RelatedIssue } from "../lib/hub";
@@ -57,7 +57,7 @@ export function ImpactView({ impact }: { impact: Impact }) {
           <Users size={12} /> {t("impact_ask")}
           {impact.experts.map((e) => (
             <span key={e.name} className="inline-flex items-center gap-1">
-              <Avatar name={e.name} size={16} /> {e.name}
+              <PersonAvatar name={e.name} size={16} /> {e.name}
             </span>
           ))}
         </p>

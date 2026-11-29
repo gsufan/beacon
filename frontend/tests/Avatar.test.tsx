@@ -1,5 +1,5 @@
-import { fireEvent, render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { Avatar } from "../src/components/Colorful";
 
 describe("Avatar", () => {
@@ -16,5 +16,33 @@ describe("Avatar", () => {
     fireEvent.error(img);
     expect(container.querySelector("img")).toBeNull();
     expect(container.textContent).toBe("NP");
+  });
+});
+
+describe("PersonAvatar", () => {
+  it("pide al Hub el usuario de GitHub de un nombre de git solo en modo equipo, y lo agrupa", async () => {
+    const { hub } = await import("../src/lib/hub");
+    const { setPeopleProject } = await import("../src/lib/people");
+    const { PersonAvatar } = await import("../src/components/PersonAvatar");
+    const spy = vi.spyOn(hub, "githubPeople").mockResolvedValue({ logins: { "Kenneth Reitz": "kennethreitz", "Sin Cuenta": null } });
+
+    setPeopleProject("requests", false);
+    const solo = render(<PersonAvatar name="Kenneth Reitz" />);
+    await new Promise((r) => setTimeout(r, 120));
+    expect(spy).not.toHaveBeenCalled();
+    solo.unmount();
+
+    setPeopleProject("requests", true);
+    const { container } = render(
+      <>
+        <PersonAvatar name="Kenneth Reitz" />
+        <PersonAvatar name="Sin Cuenta" />
+      </>,
+    );
+    await waitFor(() => expect(container.querySelector("img")).not.toBeNull());
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith("requests", ["Kenneth Reitz", "Sin Cuenta"]);
+    expect(container.querySelector("img")!.getAttribute("src")).toContain("/kennethreitz?");
+    expect(container.textContent).toContain("SC");
   });
 });

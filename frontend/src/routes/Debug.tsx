@@ -1,7 +1,7 @@
 import { Bug, Copy, GitCommit, GitPullRequest, History, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
-import { Avatar } from "../components/Colorful";
+import { PersonAvatar } from "../components/PersonAvatar";
 import { useLanguage } from "../components/LanguageSelector";
 import MarkdownViewer from "../components/MarkdownViewer";
 import { useProject } from "../components/ProjectSelector";
@@ -23,7 +23,7 @@ function Experts({ experts, label }: { experts: { name: string; commits: number 
       <Users size={12} /> {label ?? t("debug_experts")}
       {experts.map((e) => (
         <span key={e.name} className="inline-flex items-center gap-1">
-          <Avatar name={e.name} size={16} /> {e.name}
+          <PersonAvatar name={e.name} size={16} /> {e.name}
         </span>
       ))}
     </p>
@@ -191,7 +191,7 @@ function WhyTab({ projectId }: { projectId: string }) {
             <ul className="flex flex-col">
               {h.commits.map((c) => (
                 <li key={c.sha} className="flex gap-3 border-b border-line py-2 last:border-0">
-                  {c.author && <Avatar name={c.author} size={22} />}
+                  {c.author && <PersonAvatar name={c.author} size={22} />}
                   <div className="flex min-w-0 flex-col gap-0.5 text-sm">
                     <span className="break-words">{c.subject}</span>
                     <span className="text-xs text-muted">

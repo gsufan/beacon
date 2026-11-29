@@ -97,6 +97,17 @@ class GitHubClient:
             })
         return out
 
+    def login_for_name(self, repo: str, name: str) -> Optional[str]:
+        """GitHub login of the person who appears as `name` in the repository's commits (commit search), or None."""
+        clean = name.replace('"', "").strip()
+        if not clean:
+            return None
+        found = self._get("/search/commits", {"q": f'repo:{repo} author-name:"{clean}"', "per_page": 1})
+        for item in found.get("items") or []:
+            if (item.get("commit") or {}).get("author", {}).get("name", "").strip().lower() == clean.lower():
+                return (item.get("author") or {}).get("login")
+        return None
+
     def comment(self, repo: str, number: int, body: str) -> str:
         """Comments on an issue; needs a token with write access to issues. Returns the comment's address."""
         return self._call("POST", f"/repos/{repo}/issues/{number}/comments", json={"body": body[:60000]}).get("html_url", "")

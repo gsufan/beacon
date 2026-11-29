@@ -400,6 +400,8 @@ export const hub = {
     request<{ repo: string; commits: Commit[]; needs_login?: boolean }>(
       `/hub/projects/${projectId}/github/activity${assigneeId !== undefined ? `?assignee_id=${assigneeId}` : ""}`,
     ),
+  githubPeople: (projectId: string, names: string[]) =>
+    request<{ logins: Record<string, string | null> }>(`/hub/projects/${projectId}/github/people`, { method: "POST", ...json({ names }) }),
   comment: (projectId: string, ref: string, body: string) =>
     request<{ url: string }>(`/hub/projects/${projectId}/issues/${encodeURIComponent(ref)}/comment`, { method: "POST", ...json({ body }) }),
   shareSlack: (projectId: string, text: string) =>

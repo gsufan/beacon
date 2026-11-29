@@ -5,6 +5,7 @@ import { LanguageProvider, LanguageSelector, useLanguage } from "./components/La
 import { ProjectProvider, ProjectSelector, useChunkCount, useProject } from "./components/ProjectSelector";
 import ThemeToggle from "./components/ThemeToggle";
 import { Avatar } from "./components/Colorful";
+import { setPeopleProject } from "./lib/people";
 import { InstanceRegisterBanner, InstanceRevoked } from "./components/InstanceGate";
 import Chat from "./routes/Chat";
 import Debug from "./routes/Debug";
@@ -43,6 +44,7 @@ function Sidebar() {
   const { mode, user, isAdmin, roleIn, signOut } = useAuth();
   const { projectId } = useProject();
   const team = mode === "team";
+  setPeopleProject(projectId, team); // before the children render, so their avatars can ask for GitHub logins
   const roles = Object.values(user?.roles ?? {});
   const managesSomething = isAdmin || roles.some((r) => r === "product_owner" || r === "scrum_master" || r === "security");
   const guidesSomething = managesSomething || roles.some((r) => r === "tech_lead");

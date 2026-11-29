@@ -2,7 +2,7 @@ import { BookOpen, ExternalLink, Footprints, ListChecks, Users } from "lucide-re
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../components/AuthProvider";
-import { Avatar } from "../components/Colorful";
+import { PersonAvatar } from "../components/PersonAvatar";
 import { useLanguage } from "../components/LanguageSelector";
 import MarkdownViewer from "../components/MarkdownViewer";
 import { useProject } from "../components/ProjectSelector";
@@ -96,7 +96,7 @@ export default function Onboarding() {
                             <Users size={12} /> {t("onb_ask_to")}
                             {f.experts.map((e) => (
                               <span key={e.name} className="inline-flex items-center gap-1 text-ink-2">
-                                <Avatar name={e.name} size={16} /> {e.name}
+                                <PersonAvatar name={e.name} size={16} /> {e.name}
                               </span>
                             ))}
                           </p>

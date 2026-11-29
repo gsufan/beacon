@@ -48,6 +48,7 @@ class Hub:
         self.key = load_or_create_key(data_dir / "hub_signing_key.pem")
         self.public_key = public_key_text(self.key)
         self.github_factory = github_factory or (lambda token: GitHubClient(token))
+        self.people_logins: dict[tuple[str, str], Optional[str]] = {}  # (repo, name in git) -> GitHub login
         self.jira_factory = jira_factory or (lambda site, email, token: JiraClient(site, email, token))
         self.slack_factory = slack_factory or (lambda webhook: SlackClient(webhook))
 
@@ -110,6 +111,10 @@ class ProjectBody(BaseModel):
     name: str = Field(..., min_length=1, max_length=80)
     github_repo: Optional[str] = None
     jira_project: Optional[str] = None
+
+
+class PeopleBody(BaseModel):
+    names: list[str] = Field(..., min_length=1, max_length=20)
 
 
 class ProjectPatch(BaseModel):
@@ -693,6 +698,22 @@ def create_app(hub: Hub) -> FastAPI:
     def github_issue(project_id: str, number: int, user: dict = Depends(current)):
         gh, repo = github_for(user, project_id)
         return github_call(lambda: gh.issue(repo, number))
+
+    @app.post("/projects/{project_id}/github/people")
+    def github_people(project_id: str, body: PeopleBody, user: dict = Depends(current)):
+        """GitHub logins of people known only by their name in git (to show their profile photo). Cached per repository;
+        if GitHub stops answering (for example, its search limit), the rest is left unresolved and retried later."""
+        gh, repo = github_for(user, project_id)
+        out = {}
+        for name in dict.fromkeys(n.strip()[:100] for n in body.names if n.strip()):
+            key = (repo, name.lower())
+            if key not in hub.people_logins:
+                try:
+                    hub.people_logins[key] = gh.login_for_name(repo, name)
+                except GitHubError:
+                    break  # the names left out are asked again later
+            out[name] = hub.people_logins[key]
+        return {"logins": out}
 
     @app.get("/projects/{project_id}/github/activity")
     def github_activity(project_id: str, author: Optional[str] = None, assignee_id: Optional[int] = None, user: dict = Depends(current)):
