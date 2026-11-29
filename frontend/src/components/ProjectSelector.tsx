@@ -8,12 +8,14 @@ interface ProjectContextValue {
   projectId: string | null;
   setProjectId: (id: string) => void;
   reloadProjects: () => void;
+  loaded: boolean;
 }
 
 const ProjectContext = createContext<ProjectContextValue | null>(null);
 
 export function ProjectProvider({ children }: { children: React.ReactNode }) {
   const [projects, setProjects] = useState<Project[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [projectId, setProjectIdState] = useState<string | null>(
     () => localStorage.getItem("beacon:projectId")
   );
@@ -21,10 +23,14 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
   const reloadProjects = () => {
     api.listProjects().then((list) => {
       setProjects(list);
+      setLoaded(true);
       if (!projectId && list.length > 0) {
         setProjectId(list[0].id);
       }
-    }).catch(() => setProjects([]));
+    }).catch(() => {
+      setProjects([]);
+      setLoaded(true);
+    });
   };
 
   useEffect(() => {
@@ -38,7 +44,7 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <ProjectContext.Provider value={{ projects, projectId, setProjectId, reloadProjects }}>
+    <ProjectContext.Provider value={{ projects, projectId, setProjectId, reloadProjects, loaded }}>
       {children}
     </ProjectContext.Provider>
   );
@@ -72,7 +78,7 @@ export function useChunkCount(refreshKey?: string) {
 }
 
 export function ProjectSelector({ id }: { id?: string }) {
-  const { projects, projectId, setProjectId } = useProject();
+  const { projects, projectId, setProjectId, loaded } = useProject();
   const { t } = useLanguage();
   return (
     <select
@@ -81,7 +87,7 @@ export function ProjectSelector({ id }: { id?: string }) {
       onChange={(e) => setProjectId(e.target.value)}
       className="h-9 w-full rounded-lg border border-line-strong bg-surface px-2 text-sm font-semibold text-ink"
     >
-      {projects.length === 0 && <option value="">{t("no_projects")}</option>}
+      {projects.length === 0 && <option value="">{loaded ? t("no_projects") : t("work_loading")}</option>}
       {projects.map((p) => (
         <option key={p.id} value={p.id}>
           {p.name}

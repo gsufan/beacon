@@ -8,7 +8,8 @@ import { useProject } from "../components/ProjectSelector";
 import SourceCitation from "../components/SourceCitation";
 import { ApiError } from "../lib/api";
 import { hub, type CodeHistory, type ErrorExplanation, type PreReview } from "../lib/hub";
-import { cardClass, inputClass, primaryButton, secondaryButton } from "../lib/ui";
+import { cardClass, inputClass, primaryButton, secondaryButton, subheadClass, tabClass, tabListClass } from "../lib/ui";
+import PageHeader from "../components/PageHeader";
 
 type Tab = "error" | "why" | "pr";
 type Run<T> = { status: "idle" } | { status: "loading" } | { status: "ok"; data: T } | { status: "error"; message: string };
@@ -49,7 +50,7 @@ function ErrorTab({ projectId }: { projectId: string }) {
   return (
     <div className="flex flex-col gap-4">
       <form onSubmit={submit} className="flex flex-col gap-2">
-        <label htmlFor="trace" className="text-[13px] font-semibold text-muted">
+        <label htmlFor="trace" className={subheadClass}>
           {t("debug_error_label")}
         </label>
         <textarea
@@ -81,7 +82,7 @@ function ErrorTab({ projectId }: { projectId: string }) {
           <Experts experts={run.data.experts} />
           {run.data.frames.length > 0 && (
             <div className="flex flex-col gap-1.5">
-              <h3 className="text-[13px] font-semibold text-muted">{t("debug_frames")}</h3>
+              <h3 className={subheadClass}>{t("debug_frames")}</h3>
               <ol className="flex flex-col gap-1 font-mono text-xs">
                 {run.data.frames.map((f, i) => (
                   <li key={`${f.path}-${f.line}-${i}`} className={f.file_path ? "text-ink" : "text-muted"}>
@@ -95,7 +96,7 @@ function ErrorTab({ projectId }: { projectId: string }) {
           )}
           {run.data.sources.length > 0 && (
             <div className="flex flex-col gap-2">
-              <h3 className="text-[13px] font-semibold text-muted">{t("sources_count", { n: run.data.sources.length })}</h3>
+              <h3 className={subheadClass}>{t("sources_count", { n: run.data.sources.length })}</h3>
               {run.data.sources.map((s, i) => (
                 <SourceCitation key={`${s.file_path}-${s.start_line}-${i}`} source={s} defaultOpen={i === 0} showWhy />
               ))}
@@ -185,7 +186,7 @@ function WhyTab({ projectId }: { projectId: string }) {
             <MarkdownViewer content={h.explanation} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-muted">
+            <h3 className={subheadClass}>
               <GitCommit size={14} /> {t("debug_why_commits")}
             </h3>
             <ul className="flex flex-col">
@@ -214,7 +215,7 @@ function WhyTab({ projectId }: { projectId: string }) {
           </div>
           {h.issues.length > 0 && (
             <div className="flex flex-col gap-1">
-              <h3 className="text-[13px] font-semibold text-muted">{t("debug_why_issues")}</h3>
+              <h3 className={subheadClass}>{t("debug_why_issues")}</h3>
               <ul className="flex flex-col gap-1 text-xs">
                 {h.issues.map((i) => (
                   <li key={i.ref}>
@@ -295,7 +296,7 @@ function PrTab({ projectId }: { projectId: string }) {
           </ul>
           {r.functions.length > 0 && (
             <div className="flex flex-col gap-1.5">
-              <h3 className="text-[13px] font-semibold text-muted">{t("debug_pr_functions")}</h3>
+              <h3 className={subheadClass}>{t("debug_pr_functions")}</h3>
               <ul className="flex flex-col gap-1 text-sm">
                 {r.functions.map((fn) => (
                   <li key={`${fn.file_path}-${fn.name}`} className="flex flex-wrap items-baseline gap-x-2">
@@ -313,7 +314,7 @@ function PrTab({ projectId }: { projectId: string }) {
           )}
           {r.tests_to_run.length > 0 && (
             <div className="flex flex-col gap-1">
-              <h3 className="text-[13px] font-semibold text-muted">{t("debug_pr_tests")}</h3>
+              <h3 className={subheadClass}>{t("debug_pr_tests")}</h3>
               <p className="break-words font-mono text-xs">{r.tests_to_run.join("  ")}</p>
             </div>
           )}
@@ -337,7 +338,7 @@ function PrTab({ projectId }: { projectId: string }) {
           {r.description && (
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <h3 className="text-[13px] font-semibold text-muted">{t("debug_pr_description")}</h3>
+                <h3 className={subheadClass}>{t("debug_pr_description")}</h3>
                 <button type="button" className={`${secondaryButton} flex items-center gap-1.5`} onClick={copy}>
                   <Copy size={14} /> {copied ? t("standup_copied") : t("standup_copy")}
                 </button>
@@ -371,13 +372,10 @@ export default function Debug() {
   ];
   return (
     <div className="flex flex-col gap-6 px-10 pb-10 pt-6">
-      <div className="flex flex-col gap-1 rounded-2xl bg-gradient-to-r from-[var(--hero-from)] to-[var(--hero-to)] px-6 py-5 text-white shadow-sm">
-        <h1 className="font-display text-[24px] font-semibold">{t("debug_title")}</h1>
-        <p className="text-[13px] text-white/85">{project ? t("debug_subtitle", { project: project.name }) : t("no_projects")}</p>
-      </div>
+      <PageHeader icon={Bug} title={t("debug_title")} subtitle={project ? t("debug_subtitle", { project: project.name }) : t("no_projects")} />
       {projectId && (
         <>
-          <div role="tablist" className="flex flex-wrap gap-1.5">
+          <div role="tablist" className={tabListClass}>
             {tabs.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
@@ -385,7 +383,7 @@ export default function Debug() {
                 role="tab"
                 aria-selected={tab === id}
                 onClick={() => setTab(id)}
-                className={`flex h-[34px] items-center gap-1.5 rounded-lg px-3 text-sm ${tab === id ? "bg-accent text-accent-on" : "bg-surface-2 text-ink-2 hover:text-ink"}`}
+                className={tabClass(tab === id)}
               >
                 <Icon size={15} /> {label}
               </button>

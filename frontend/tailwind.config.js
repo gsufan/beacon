@@ -11,6 +11,9 @@ export default {
         display: ["Poppins", "Figtree", "system-ui", "sans-serif"],
         mono: ["JetBrains Mono", "Consolas", "ui-monospace", "monospace"],
       },
+      boxShadow: {
+        card: "var(--shadow-card)",
+      },
       colors: {
         // Semantic tokens: values live in src/styles/index.css and switch with the theme.
         ground: "var(--ground)",

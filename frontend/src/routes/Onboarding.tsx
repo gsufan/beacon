@@ -9,6 +9,7 @@ import { useProject } from "../components/ProjectSelector";
 import { ApiError } from "../lib/api";
 import { hub, type Issue, type OnboardingRoute } from "../lib/hub";
 import { cardClass, primaryButton } from "../lib/ui";
+import PageHeader from "../components/PageHeader";
 
 type Run = { status: "idle" } | { status: "loading" } | { status: "ok"; data: OnboardingRoute } | { status: "error"; message: string };
 
@@ -49,10 +50,7 @@ export default function Onboarding() {
   const r = run.status === "ok" ? run.data : null;
   return (
     <div className="flex flex-col gap-6 px-10 pb-10 pt-6">
-      <div className="flex flex-col gap-1 rounded-2xl bg-gradient-to-r from-[var(--hero-from)] to-[var(--hero-to)] px-6 py-5 text-white shadow-sm">
-        <h1 className="font-display text-[24px] font-semibold">{t("onb_title")}</h1>
-        <p className="text-[13px] text-white/85">{project ? t("onb_subtitle", { project: project.name }) : t("no_projects")}</p>
-      </div>
+      <PageHeader icon={Footprints} title={t("onb_title")} subtitle={project ? t("onb_subtitle", { project: project.name }) : t("no_projects")} />
       {projectId && (
         <section className={`${cardClass} flex max-w-4xl flex-col gap-5`}>
           <div className="flex flex-wrap items-center gap-3">
@@ -69,7 +67,7 @@ export default function Onboarding() {
           {r && (
             <>
               <div className="flex flex-col gap-2">
-                <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">
+                <h2 className="flex items-center gap-2 font-display text-base font-semibold">
                   <Footprints size={16} /> {t("onb_read_first")}
                 </h2>
                 <p className="text-[13px] text-ink-2">{t("onb_read_first_hint")}</p>
@@ -108,7 +106,7 @@ export default function Onboarding() {
               </div>
               {r.glossary && (
                 <div className="flex flex-col gap-2">
-                  <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">
+                  <h2 className="flex items-center gap-2 font-display text-base font-semibold">
                     <BookOpen size={16} /> {t("onb_glossary")}
                   </h2>
                   <div className="rounded-xl border border-line bg-surface px-4 py-3">
@@ -118,7 +116,7 @@ export default function Onboarding() {
               )}
               {mode === "team" && (
                 <div className="flex flex-col gap-2">
-                  <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">
+                  <h2 className="flex items-center gap-2 font-display text-base font-semibold">
                     <ListChecks size={16} /> {t("onb_first_issues")}
                   </h2>
                   <p className="text-[13px] text-ink-2">{t("onb_first_issues_hint")}</p>

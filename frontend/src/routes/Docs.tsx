@@ -7,6 +7,8 @@ import { useLanguage } from "../components/LanguageSelector";
 import { useProject } from "../components/ProjectSelector";
 import { api, ApiError } from "../lib/api";
 import type { DocContent } from "../lib/types";
+import PageHeader from "../components/PageHeader";
+import { subheadClass } from "../lib/ui";
 
 interface TreeNode {
   name: string;
@@ -185,14 +187,13 @@ export default function Docs() {
 
   return (
     <div className="flex h-full flex-col gap-6 px-10 pb-7 pt-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-[22px] font-semibold">{t("docs_heading")}</h1>
-        {files.length > 0 && <span className="text-[13px] text-muted">{t("docs_count", { n: files.length })}</span>}
-      </header>
+      <PageHeader icon={FileText} title={t("docs_heading")} subtitle={t("docs_subtitle")}>
+        {files.length > 0 && <span className="rounded-full bg-accent-tint px-3 py-1 text-[13px] font-semibold text-accent-ink">{t("docs_count", { n: files.length })}</span>}
+      </PageHeader>
 
       <div className="flex min-h-0 flex-1 flex-col gap-8 lg:flex-row">
         <aside className="flex min-h-0 w-full shrink-0 flex-col gap-3 lg:w-[300px]">
-          <h2 className="text-xs font-semibold text-muted">{t("docs_title")}</h2>
+          <h2 className={subheadClass}>{t("docs_title")}</h2>
           {files.length > 0 && (
             <input
               type="search"
@@ -218,7 +219,7 @@ export default function Docs() {
             <p className="text-[13px] text-muted">{t("docs_no_match")}</p>
           )}
 
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-2xl border border-line bg-surface p-2 shadow-card">
             <TreeLevel
               node={tree}
               depth={0}
@@ -239,13 +240,14 @@ export default function Docs() {
           )}
 
           {!selected && !error && (
-            <div className="flex h-full min-h-[200px] items-center justify-center rounded-[14px] border border-dashed border-line-strong">
+            <div className="flex h-full min-h-[200px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-line-strong">
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent-tint text-accent-ink"><FileText size={22} aria-hidden="true" /></span>
               <p className="text-sm text-muted">{t("docs_select_file")}</p>
             </div>
           )}
 
           {selected && !error && (
-            <article aria-busy={loadingDoc} className="rounded-[14px] border border-line bg-surface">
+            <article aria-busy={loadingDoc} className="rounded-2xl border border-line bg-surface shadow-card">
               {loadingDoc || !projectId ? (
                 <div className="flex flex-col gap-2.5 px-6 py-5" aria-hidden="true">
                   {["40%", "92%", "78%", "85%"].map((w) => (

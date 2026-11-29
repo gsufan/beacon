@@ -1,4 +1,4 @@
-import { BookCheck, CalendarRange, Gauge, Network, Radar, Send, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { BookCheck, LayoutDashboard, CalendarRange, Gauge, Network, Radar, Send, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth } from "../components/AuthProvider";
 import { PersonAvatar } from "../components/PersonAvatar";
@@ -7,7 +7,8 @@ import { useLanguage } from "../components/LanguageSelector";
 import { useProject } from "../components/ProjectSelector";
 import { ApiError } from "../lib/api";
 import { hub, type FeedbackItem, type FeedbackQueue, type Impact, type Insights, type KnowledgeMap, type SprintSummary, type VerifiedAnswerItem } from "../lib/hub";
-import { cardClass, inputClass, primaryButton, secondaryButton } from "../lib/ui";
+import { cardClass, inputClass, primaryButton, secondaryButton, subheadClass, tabClass, tabListClass } from "../lib/ui";
+import PageHeader from "../components/PageHeader";
 
 type Tab = "knowledge" | "sprint" | "gaps" | "impact" | "verified" | "feedback";
 type Load<T> = { status: "loading" } | { status: "ok"; data: T } | { status: "error"; message: string };
@@ -385,7 +386,7 @@ function FeedbackTab({ projectId }: { projectId: string }) {
           {q.to_fix.length === 0 && q.to_verify.length === 0 && <p className="text-sm text-muted">{t("feedback_empty")}</p>}
           {q.to_fix.length > 0 && (
             <section className="flex flex-col gap-2">
-              <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-muted">
+              <h3 className={subheadClass}>
                 <ThumbsDown size={14} /> {t("feedback_to_fix")}
               </h3>
               <ul className="flex flex-col gap-2">
@@ -395,7 +396,7 @@ function FeedbackTab({ projectId }: { projectId: string }) {
           )}
           {q.to_verify.length > 0 && (
             <section className="flex flex-col gap-2">
-              <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-muted">
+              <h3 className={subheadClass}>
                 <ThumbsUp size={14} /> {t("feedback_to_verify")}
               </h3>
               <ul className="flex flex-col gap-2">
@@ -429,13 +430,10 @@ export default function Panorama() {
 
   return (
     <div className="flex flex-col gap-6 px-10 pb-10 pt-6">
-      <div className="flex flex-col gap-1 rounded-2xl bg-gradient-to-r from-[var(--hero-from)] to-[var(--hero-to)] px-6 py-5 text-white shadow-sm">
-        <h1 className="font-display text-[24px] font-semibold">{t("pano_title")}</h1>
-        <p className="text-[13px] text-white/85">{project ? t("pano_subtitle", { project: project.name }) : t("no_projects")}</p>
-      </div>
+      <PageHeader icon={LayoutDashboard} title={t("pano_title")} subtitle={project ? t("pano_subtitle", { project: project.name }) : t("no_projects")} />
       {projectId && (
         <>
-          <div role="tablist" className="flex flex-wrap gap-1.5">
+          <div role="tablist" className={tabListClass}>
             {tabs.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
@@ -443,7 +441,7 @@ export default function Panorama() {
                 role="tab"
                 aria-selected={tab === id}
                 onClick={() => setTab(id)}
-                className={`flex h-[34px] items-center gap-1.5 rounded-lg px-3 text-sm ${tab === id ? "bg-accent text-accent-on" : "bg-surface-2 text-ink-2 hover:text-ink"}`}
+                className={tabClass(tab === id)}
               >
                 <Icon size={15} /> {label}
               </button>

@@ -1,4 +1,4 @@
-import { ArrowRight, TriangleAlert } from "lucide-react";
+import { ArrowRight, MessageSquare, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import MarkdownViewer from "../components/MarkdownViewer";
@@ -11,6 +11,7 @@ import { useLanguage } from "../components/LanguageSelector";
 import { useProject } from "../components/ProjectSelector";
 import { api, ApiError } from "../lib/api";
 import type { AIProviderConfig, AIStatus, QueryResponse } from "../lib/types";
+import PageHeader from "../components/PageHeader";
 
 interface Turn {
   id: number;
@@ -49,7 +50,7 @@ function SourcesPanel({ turn, index }: { turn: Turn | null; index: number }) {
     return (
       <aside className="flex w-full shrink-0 flex-col gap-3 lg:w-[340px]">
         <div className="flex flex-col gap-1.5 border-b border-line pb-3">
-          <h2 className="text-[15px] font-semibold">{t("chat_sources")}</h2>
+          <h2 className="font-display text-base font-semibold">{t("chat_sources")}</h2>
           <p className="text-[13px] text-ink-2">{t("sources_intro")}</p>
         </div>
         <div className="flex flex-col gap-1 rounded-xl border border-line bg-surface px-3.5 py-3">
@@ -84,7 +85,7 @@ function SourcesPanel({ turn, index }: { turn: Turn | null; index: number }) {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <NumberBadge n={index} active />
-            <h2 className="text-[15px] font-semibold">{t("sources_of", { n: index })}</h2>
+            <h2 className="font-display text-base font-semibold">{t("sources_of", { n: index })}</h2>
           </div>
           <span className="text-xs text-muted">{summary}</span>
         </div>
@@ -151,6 +152,7 @@ function SourcesPanel({ turn, index }: { turn: Turn | null; index: number }) {
 
 export default function Chat() {
   const { projects, projectId } = useProject();
+  const chatProject = projects.find((p) => p.id === projectId);
   const { language, t } = useLanguage();
   const { mode, isAdmin, roleIn } = useAuth();
   // Support, product and observers always get plain-language answers; anyone else may ask for them.
@@ -242,8 +244,7 @@ export default function Chat() {
 
   return (
     <div className="flex h-full flex-col gap-6 px-10 pb-7 pt-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-[22px] font-semibold">{t("chat_title")}</h1>
+      <PageHeader icon={MessageSquare} title={t("chat_title")} subtitle={chatProject ? t("chat_subtitle", { project: chatProject.name }) : undefined}>
         {aiProvider && (
           <div
             className={`flex min-h-[30px] flex-wrap items-center gap-2 rounded-full border bg-surface px-3 text-[13px] text-ink-2 ${
@@ -263,7 +264,7 @@ export default function Chat() {
             <span className="font-mono text-xs text-ink">{aiProvider.llm_model}</span>
           </div>
         )}
-      </header>
+      </PageHeader>
 
       <div className="flex min-h-0 flex-1 flex-col gap-8 lg:flex-row">
         <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">

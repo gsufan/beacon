@@ -1,4 +1,4 @@
-import { Copy, Trash2 } from "lucide-react";
+import { Copy, Trash2, Users } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../components/AuthProvider";
 import { useLanguage } from "../components/LanguageSelector";
@@ -7,18 +7,8 @@ import { ApiError } from "../lib/api";
 import { hub, ROLES, type AuditEvent, type HubProject, type Installation, type Invitation, type Org, type Plan, type Role, type TeamUser } from "../lib/hub";
 import { cardClass, inputClass, primaryButton, secondaryButton } from "../lib/ui";
 import { Avatar, RoleBadge } from "../components/Colorful";
-
-function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <div className="flex flex-col gap-0.5">
-        <h2 className="text-[17px] font-semibold">{title}</h2>
-        {description && <p className="text-[13px] text-ink-2">{description}</p>}
-      </div>
-      {children}
-    </section>
-  );
-}
+import PageHeader from "../components/PageHeader";
+import Section from "../components/Section";
 
 const selectClass = "h-[30px] rounded-lg border border-line-strong bg-surface px-2 text-[13px]";
 
@@ -75,11 +65,8 @@ export default function Team() {
   const missingLocal = localProjects.filter((lp) => !projects.some((p) => p.id === lp.id));
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-8 px-10 pb-10 pt-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="font-display text-[22px] font-semibold">{t("nav_team")}</h1>
-        <p className="text-[13px] text-ink-2">{org ? org.name : ""}</p>
-      </div>
+    <div className="mx-auto flex max-w-5xl flex-col gap-10 px-10 pb-12 pt-6">
+      <PageHeader icon={Users} title={t("nav_team")} subtitle={org ? t("team_subtitle", { org: org.name }) : undefined} />
 
       {message && (
         <p
@@ -114,17 +101,19 @@ export default function Team() {
           {isAdmin && (
             <div className="grid gap-3 sm:grid-cols-3">
               {plans.map((p, i) => (
-                <div key={p.id} className={`${cardClass} flex flex-col gap-2 border-t-4`} style={{ borderTopColor: `var(--c${[1, 3, 5][i % 3]})` }}>
-                  <div className="flex items-baseline justify-between">
-                    <span className="font-semibold">{p.label}</span>
-                    <span className="text-sm">
-                      {money(p.price_per_user)} <span className="text-xs text-muted">{t("team_per_user_month")}</span>
-                    </span>
-                  </div>
+                <div
+                  key={p.id}
+                  className={`${cardClass} flex flex-col gap-1 border-t-4 ${org.plan === p.id ? "ring-2 ring-accent/40" : ""}`}
+                  style={{ borderTopColor: `var(--c${[1, 3, 5][i % 3]})` }}
+                >
+                  <span className="font-display text-base font-semibold">{p.label}</span>
                   <span className="text-[13px] text-ink-2">{p.seats >= 500 ? t("team_users_from", { n: p.min_users }) : t("team_users_range", { a: p.min_users, b: p.seats })}</span>
+                  <span className="mt-2 font-display text-2xl font-semibold">
+                    {money(p.price_per_user)} <span className="font-sans text-xs font-normal text-muted">{t("team_per_user_month")}</span>
+                  </span>
                   <button
                     type="button"
-                    className={secondaryButton + " w-fit"}
+                    className={(org.plan === p.id ? primaryButton : secondaryButton) + " mt-3 w-fit"}
                     onClick={() => run(async () => signIn(await hub.choosePlan(p.id)), t("team_plan_done", { plan: p.label }))}
                   >
                     {org.plan === p.id ? t("team_renew") : t("team_choose")}

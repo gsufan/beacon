@@ -6,6 +6,10 @@ export const translations = {
     no_projects: "Sin proyectos",
 
     chat_title: "Preguntar al código",
+    chat_subtitle: "Respuestas sobre {project} que citan el archivo y las líneas.",
+    docs_subtitle: "Un documento por archivo, generado al sincronizar y verificado por el líder técnico.",
+    team_subtitle: "{org}: plan, personas, roles por proyecto, integraciones y auditoría.",
+    settings_subtitle: "Proyectos de este Beacon Local, servidor de modelos y almacenamiento.",
     chat_placeholder: "¿Qué hace este servicio?",
     chat_send_hint: "Ctrl + Enter para enviar",
     chat_asking: "Consultando...",
@@ -484,6 +488,10 @@ export const translations = {
     no_projects: "No projects",
 
     chat_title: "Ask the codebase",
+    chat_subtitle: "Answers about {project} that cite the file and lines.",
+    docs_subtitle: "One document per file, generated on sync and verified by the tech lead.",
+    team_subtitle: "{org}: plan, people, roles per project, integrations and audit.",
+    settings_subtitle: "Projects on this Beacon Local, model server and storage.",
     chat_placeholder: "What does this service do?",
     chat_send_hint: "Ctrl + Enter to send",
     chat_asking: "Asking...",

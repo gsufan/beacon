@@ -12,7 +12,7 @@ import IssueTools, { functionTargets, ImpactView } from "../components/IssueTool
 import SourceCitation from "../components/SourceCitation";
 import { ApiError } from "../lib/api";
 import { hub, type Commit, type Experts, type HubProject, type Impact, type Issue, type IssuesResponse, type Org, type Standup, type StartIssueResponse } from "../lib/hub";
-import { inputClass, primaryButton, secondaryButton } from "../lib/ui";
+import { cardClass, inputClass, primaryButton, secondaryButton, subheadClass } from "../lib/ui";
 
 type Load<T> = { status: "loading" } | { status: "ok"; data: T } | { status: "error"; code: number; message: string };
 type Filter = "mine" | "all" | number;
@@ -125,10 +125,10 @@ function ActivityList({ commits }: { commits: Commit[] }) {
   return (
     <ul className="flex flex-col">
       {commits.map((c) => (
-        <li key={c.sha} className="flex gap-3 border-b border-line py-2.5 last:border-0">
-          <Avatar name={c.author} size={24} login={c.login} />
+        <li key={c.sha} className="flex items-start gap-3 border-b border-line px-3 py-3 last:border-0">
+          <Avatar name={c.author} size={28} login={c.login} />
           <div className="flex min-w-0 flex-col gap-0.5 text-sm">
-            <a href={c.url} target="_blank" rel="noreferrer" className="break-words hover:underline">
+            <a href={c.url} target="_blank" rel="noreferrer" className="break-words font-medium text-ink hover:text-accent-ink hover:underline">
               {c.message}
             </a>
             <span className="text-xs text-muted">
@@ -153,7 +153,7 @@ function ExpertsBox({ projectId, result }: { projectId: string; result: StartIss
   if (!data || data.overall.length === 0) return null;
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-sm">
-      <span className="flex items-center gap-1.5 text-[13px] font-semibold text-muted">
+      <span className={subheadClass}>
         <Users size={14} /> {t("work_experts")}
       </span>
       <ul className="flex flex-col gap-1.5">
@@ -233,7 +233,7 @@ function StartPanel({
             <MarkdownViewer content={state.qa.plan} />
           </div>
           <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface px-4 py-3">
-            <span className="text-[13px] font-semibold text-muted">{t("impact_title")}</span>
+            <span className={subheadClass}>{t("impact_title")}</span>
             <ImpactView impact={state.qa.impact} />
           </div>
         </>
@@ -286,7 +286,7 @@ function StartPanel({
           )}
           <ExpertsBox projectId={projectId} result={state.result} />
           <IssueTools projectId={projectId} issue={state.issue} sources={state.result.sources} />
-          <h3 className="text-[13px] font-semibold text-muted">{t("sources_count", { n: state.result.sources.length })}</h3>
+          <h3 className={subheadClass}>{t("sources_count", { n: state.result.sources.length })}</h3>
           <div className="flex flex-col gap-2">
             {state.result.sources.map((s, i) => (
               <SourceCitation key={`${s.file_path}-${s.start_line}-${i}`} source={s} showWhy />
@@ -471,7 +471,7 @@ export default function Work() {
 
   return (
     <div className="flex flex-col gap-6 px-10 pb-10 pt-6 lg:flex-row lg:items-start">
-      <div className="flex min-w-0 flex-1 flex-col gap-6">
+      <div className="flex min-w-0 flex-1 flex-col gap-8">
         <div className="flex flex-col gap-2 rounded-2xl bg-gradient-to-r from-[var(--hero-from)] to-[var(--hero-to)] px-6 py-5 text-white shadow-sm">
           <h1 className="font-display text-[24px] font-semibold">{t("work_greeting", { name: user?.name.split(" ")[0] ?? "" })}</h1>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-white/85">
@@ -481,9 +481,9 @@ export default function Work() {
           </p>
         </div>
 
-        <section className="flex flex-col gap-3">
+        <section className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[17px] font-semibold">{t("work_issues")}</h2>
+            <h2 className="font-display text-lg font-semibold">{t("work_issues")}</h2>
             <div className="flex flex-wrap items-center gap-2">
               <div role="tablist" className="flex gap-1 rounded-lg bg-surface-2 p-1">
                 {(["mine", "all"] as const).map((f) => (
@@ -571,15 +571,21 @@ export default function Work() {
           )}
         </section>
 
-        <section className="flex flex-col gap-2">
-          <h2 className="text-[17px] font-semibold">{other ? t("work_activity_of", { name: other.name }) : t("work_activity")}</h2>
-          <p className="text-[13px] text-ink-2">{t("work_activity_hint")}</p>
+        <section className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1">
+            <h2 className="font-display text-lg font-semibold">{other ? t("work_activity_of", { name: other.name }) : t("work_activity")}</h2>
+            <p className="text-sm text-ink-2">{t("work_activity_hint")}</p>
+          </div>
           {activity.status === "loading" && <p className="text-sm text-muted">{t("work_loading")}</p>}
           {activity.status === "error" && activity.code === 409 && <p className="text-sm text-muted">{t("work_activity_github_only")}</p>}
           {activity.status === "error" && activity.code !== 404 && activity.code !== 409 && (
             <p className="text-sm text-danger-ink">{activity.message}</p>
           )}
-          {activity.status === "ok" && <ActivityList commits={activity.data} />}
+          {activity.status === "ok" && (
+            <div className={`${cardClass} px-2 py-1`}>
+              <ActivityList commits={activity.data} />
+            </div>
+          )}
         </section>
       </div>
       <aside className="flex w-full shrink-0 flex-col gap-4 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:w-[440px] lg:overflow-y-auto lg:pr-1">

@@ -1,4 +1,4 @@
-import { GitBranch, HardDrive } from "lucide-react";
+import { GitBranch, HardDrive, Settings as SettingsIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import DirBrowser from "../components/DirBrowser";
 import StorageSection from "../components/StorageSection";
@@ -7,30 +7,13 @@ import { useLanguage } from "../components/LanguageSelector";
 import { useProject } from "../components/ProjectSelector";
 import { api, ApiError, getApiKey, setApiKey } from "../lib/api";
 import type { AIProviderConfig, ProjectCreatePayload, ProjectEntry, SyncStatus, SystemProvider } from "../lib/types";
+import PageHeader from "../components/PageHeader";
+import Section from "../components/Section";
+import { cardClass, inputClass, primaryButton, secondaryButton } from "../lib/ui";
 
 // Servers such as Ollama list untagged models as "<name>:latest".
 function isInstalled(model: string, installed: string[]) {
   return installed.includes(model) || installed.includes(`${model}:latest`);
-}
-
-function Section({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-3">
-      <div className="flex flex-col gap-0.5">
-        <h2 className="text-[17px] font-semibold">{title}</h2>
-        {description && <p className="text-[13px] text-ink-2">{description}</p>}
-      </div>
-      {children}
-    </section>
-  );
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -203,18 +186,11 @@ export default function Settings() {
     }
   };
 
-  const inputClass =
-    "h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm outline-none placeholder:text-muted focus:border-accent";
-  const cardClass = "rounded-[14px] border border-line bg-surface p-4";
-  const primaryButton =
-    "h-9 w-fit rounded-[9px] bg-accent px-4 text-sm font-semibold text-accent-on hover:opacity-90 disabled:opacity-40";
-  const secondaryButton =
-    "h-[30px] rounded-lg border border-line-strong bg-surface px-3 text-[13px] hover:bg-surface-2 disabled:opacity-40";
   const modelsKnown = modelsLoaded && models.length > 0;
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-8 px-10 pb-10 pt-6">
-      <h1 className="font-display text-[22px] font-semibold">{t("nav_settings")}</h1>
+    <div className="mx-auto flex max-w-4xl flex-col gap-10 px-10 pb-12 pt-6">
+      <PageHeader icon={SettingsIcon} title={t("nav_settings")} subtitle={t("settings_subtitle")} />
 
       {message && (
         <p role="status" className="rounded-xl border border-line bg-surface px-4 py-3 text-sm">
@@ -231,12 +207,12 @@ export default function Settings() {
       <Section title={t("settings_projects")} description={t("settings_projects_desc")}>
         {projectEntries.length === 0 && <p className="text-sm text-muted">{t("settings_no_projects")}</p>}
 
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
           {projectEntries.map((entry) => {
             const syncing = syncById[entry.id];
             const SourceIcon = entry.source_type === "git" ? GitBranch : HardDrive;
             return (
-              <div key={entry.id} className={`flex flex-col gap-3 ${cardClass}`}>
+              <div key={entry.id} className={`flex flex-col gap-3 ${cardClass} ${entry.id === projectId ? "border-l-4 border-l-accent" : ""}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <span className="text-[15px] font-semibold">{entry.name}</span>
