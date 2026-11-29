@@ -80,19 +80,35 @@ def bus_factor(counts: Counter) -> int:
 
 def knowledge_map(repo_path: str, depth: int = 2, max_commits: int = 3000) -> dict:
     repo = git.Repo(repo_path)
-    raw = repo.git.log("--no-merges", f"-n{max_commits}", "--name-only", "--format=@@%an\t%aI")
+    # Newest first and with renames, so the changes made before a file was moved count for its current path.
+    raw = repo.git.log("--no-merges", f"-n{max_commits}", "--name-status", "-M", "--format=@@%an\t%aI")
     per_module = defaultdict(Counter)
     last = {}
     files_per_module = defaultdict(set)
+    renamed: dict[str, str] = {}  # old path -> current path
     author = date = None
+
+    def current(path: str) -> str:
+        seen = set()
+        while path in renamed and path not in seen:
+            seen.add(path)
+            path = renamed[path]
+        return path
+
     for line in raw.splitlines():
         if line.startswith("@@"):
             author, date = line[2:].split("\t", 1)
-        elif line.strip() and author:
-            mod = _module(line.strip(), depth)
-            per_module[mod][author] += 1
-            files_per_module[mod].add(line.strip())
-            last[mod] = max(last.get(mod, ""), date)
+            continue
+        parts = line.split("\t")
+        if len(parts) < 2 or not author:
+            continue
+        path = current(parts[-1].strip())
+        if parts[0].startswith("R") and len(parts) == 3:
+            renamed[parts[1].strip()] = path
+        mod = _module(path, depth)
+        per_module[mod][author] += 1
+        files_per_module[mod].add(path)
+        last[mod] = max(last.get(mod, ""), date)
     tracked = set(repo.git.ls_files().splitlines())
     modules = []
     for mod, counts in per_module.items():

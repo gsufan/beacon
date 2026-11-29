@@ -75,6 +75,17 @@ def test_knowledge_map_flags_modules_with_a_single_expert(repo):
     assert km["people"] == 2
 
 
+def test_knowledge_map_follows_moved_files(repo):
+    r = git.Repo(repo)
+    (repo / "lib").mkdir()
+    r.git.mv("src/core/a.py", "lib/a.py")
+    r.index.commit("refactor: mueve a lib", author=git.Actor("Luis", "luis@acme.cl"))
+    km = insight.knowledge_map(str(repo))
+    lib = next(m for m in km["modules"] if m["module"] == "lib")
+    # Ana's two commits from before the move still count for the file's current folder
+    assert {e["name"]: e["commits"] for e in lib["experts"]} == {"Ana": 2, "Luis": 1}
+
+
 def test_issue_code_and_sprint_summary(repo):
     code = insight.issue_code(str(repo), "3")
     assert len(code["commits"]) == 2 and code["files"][0] == {"path": "src/core/a.py", "commits": 2}
