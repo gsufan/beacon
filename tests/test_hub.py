@@ -166,7 +166,7 @@ def test_choosing_a_plan_extends_the_license(client):
     assert client.post("/org/plan", json={"plan": "inventado"}, headers=admin).status_code == 400
     res = client.post("/org/plan", json={"plan": "equipo"}, headers=admin)
     lic = verify_token(res.json()["public_key"], res.json()["license"], "license")
-    assert lic["plan"] == "equipo" and lic["seats"] == 15
+    assert lic["plan"] == "equipo" and lic["seats"] == 9
     org = client.get("/org", headers=admin).json()
     assert org["plan_label"] == "Equipo" and not org["expired"]
 

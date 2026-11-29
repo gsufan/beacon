@@ -112,16 +112,16 @@ export default function Team() {
             </div>
           </div>
           {isAdmin && (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
               {plans.map((p, i) => (
-                <div key={p.id} className={`${cardClass} flex flex-col gap-2 border-t-4`} style={{ borderTopColor: `var(--c${i === 0 ? 1 : 5})` }}>
+                <div key={p.id} className={`${cardClass} flex flex-col gap-2 border-t-4`} style={{ borderTopColor: `var(--c${[1, 3, 5][i % 3]})` }}>
                   <div className="flex items-baseline justify-between">
                     <span className="font-semibold">{p.label}</span>
                     <span className="text-sm">
                       {money(p.price_per_user)} <span className="text-xs text-muted">{t("team_per_user_month")}</span>
                     </span>
                   </div>
-                  <span className="text-[13px] text-ink-2">{t("team_up_to_users", { n: p.seats })}</span>
+                  <span className="text-[13px] text-ink-2">{p.seats >= 500 ? t("team_users_from", { n: p.min_users }) : t("team_users_range", { a: p.min_users, b: p.seats })}</span>
                   <button
                     type="button"
                     className={secondaryButton + " w-fit"}
@@ -131,7 +131,7 @@ export default function Team() {
                   </button>
                 </div>
               ))}
-              <p className="text-xs text-muted sm:col-span-2">{t("team_simulated_payment")}</p>
+              <p className="text-xs text-muted sm:col-span-3">{t("team_simulated_payment")}</p>
             </div>
           )}
         </Section>

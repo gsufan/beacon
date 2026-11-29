@@ -25,6 +25,7 @@ export interface Org {
 export interface Plan {
   id: string;
   label: string;
+  min_users: number;
   seats: number;
   price_per_user: number;
 }
