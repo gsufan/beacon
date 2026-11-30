@@ -243,7 +243,7 @@
     <div class="proof">
       <div><b>Archivo y líneas</b><span>en cada respuesta, para verificarla</span></div>
       <div><b>0 líneas de código</b><span>salen de tu organización</span></div>
-      <div><b>10 lenguajes</b><span>indexados por su estructura</span></div>
+      <div><b>10 lenguajes</b><span>Python, JavaScript, TypeScript, Java, Go, C#, C, C++, Rust y PHP</span></div>
       <div><b>~5 s</b><span>por respuesta con una GPU de 8 GB</span></div>
     </div>
   </div>
@@ -381,6 +381,7 @@ docker compose -f docker-compose.yml \
     <h2 class="center">Preguntas frecuentes</h2>
     <div class="faq">
       <details open><summary>¿Mi código sale de la empresa?</summary><p>No. El código, el índice y las preguntas quedan en Beacon Local, en tu servidor. Al Hub solo van personas, roles, la licencia y un registro de acciones sin texto.</p></details>
+      <details><summary>¿Qué lenguajes entiende Beacon?</summary><p>Diez, divididos por su estructura (cada función, clase o método es un fragmento): Python, JavaScript (.js y .jsx), TypeScript (.ts y .tsx), Java, Go, C#, C (.c y .h), C++ (.cpp, .cc y .hpp), Rust y PHP. Los archivos de otros lenguajes, como Kotlin, Ruby, Swift o SQL, no se indexan. Tampoco el código generado (por ejemplo, de protobuf) ni las carpetas de dependencias, como node_modules o vendor.</p></details>
       <details><summary>¿Qué hardware necesito?</summary><p>Un servidor con una GPU de 8 GB de memoria de video atiende a un equipo: unos 5 segundos por respuesta y hasta 8 consultas al mismo tiempo. Sin GPU funciona, pero bastante más lento.</p></details>
       <details><summary>¿Las respuestas son siempre correctas?</summary><p>No. El modelo local puede equivocarse. Por eso cada respuesta cita sus fuentes para que la verifiques, y el líder técnico puede firmar las correctas.</p></details>
       <details><summary>¿Funciona con Jira y Slack?</summary><p>Sí. El backlog puede venir de GitHub o de Jira Cloud, y Beacon avisa en un canal de Slack y permite compartir respuestas ahí.</p></details>

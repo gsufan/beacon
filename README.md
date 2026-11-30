@@ -4,24 +4,43 @@
 
 [![Tests](https://github.com/gsufan/beacon/actions/workflows/tests.yml/badge.svg)](https://github.com/gsufan/beacon/actions/workflows/tests.yml)
 
-A **developer support center**: it helps each member of a team understand, document and work on code they do not fully know, using RAG (retrieval-augmented generation) on language models that run on the organization's own machine or server, so the code is never sent to external services. Answers cite the file and lines they come from, so they can be verified. In team mode, each person signs in with a Scrum role per project, sees their GitHub issues and the team's activity, and asks Beacon where to start an issue.
+A **developer support center**: it helps each member of a team understand, document and work on code they do not fully know, using RAG (retrieval-augmented generation) on language models that run on the organization's own machine or server, so the code is never sent to external services. Answers cite the file and lines they come from, so they can be verified. In team mode, each person signs in with a role per project, works on their GitHub or Jira issues and asks Beacon where to start, what to test and whom to ask.
 
-Degree project — INACAP, 2026.
+Degree project — INACAP, 2026. Demo site, with plans and the user manual (in Spanish): https://gsufan.github.io/beacon/
 
 ## What it does
 
-1. Indexes a code repository with a **polyglot, AST-based chunker** (tree-sitter) that understands the real structure of functions, classes and methods in 8+ languages.
+**Understanding the code**
+
+1. Indexes a repository with a **polyglot, AST-based chunker** (tree-sitter) that understands the real structure of functions, classes and methods in 10 languages: Python (`.py`), JavaScript (`.js`, `.jsx`), TypeScript (`.ts`, `.tsx`), Java (`.java`), Go (`.go`), C# (`.cs`), C (`.c`, `.h`), C++ (`.cpp`, `.cc`, `.hpp`), Rust (`.rs`) and PHP (`.php`). Files in other languages are not indexed.
 2. Generates local embeddings (Ollama + `qwen3-embedding:0.6b`, multilingual) and stores them in **ChromaDB**.
-3. Answers questions through a RAG engine with **call-graph expansion** (if the cited code calls another indexed function, it is added to the context automatically) and explicit anti-hallucination rules.
-4. Generates one `.md` documentation file per source file, incrementally: it only regenerates what changed since the last indexed commit. From that documentation it builds a repository overview (one summary per folder and one for the project) that answers open questions such as "what does this project do?".
-5. All of this is available through a **CLI** and a **web interface** (chat, documentation browser, settings) served by the same backend.
-6. **Team mode** with **Beacon Hub** (the cloud side: accounts, Scrum roles per project, license with a 30-day trial, audit trail and read-only GitHub), where the interface adds *My work*, *Where do I start?* and *Team*. The Hub only stores metadata; see [team mode](docs/en/team-mode.md).
+3. Answers questions through a RAG engine with **call-graph expansion** (if the cited code calls another indexed function, it is added to the context) and explicit rules against made-up answers: if the code does not hold the answer, it says so.
+4. Generates one `.md` documentation file per source file, incrementally, plus a summary per folder and for the project. The tech lead can verify or correct each document and each answer.
+
+**Working on the team's tasks**
+
+5. **My work**: each person's GitHub or Jira issues, with "Where do I start?" (files and functions worth reading), an implementation plan and "What to test?" (regression tests, new cases and gaps).
+6. **Debug**: "Paste your error" explains a traceback against the indexed code; "Why is it like this?" rebuilds a function's history from `git blame` and its issues; "Before the PR" (also `beacon review`) lists changed functions, dependents, missing tests, suggested reviewers and a draft description.
+7. **First steps** and **Overview**: what to read first when joining a project, a glossary, and who knows each module and its bus factor from the git history.
+8. **Plain-language** answers for support, product and management, and notices and shared answers in **Slack**.
+9. Available through the **web interface**, the **CLI**, the **REST API** and as an **MCP** server (`beacon mcp`) to use Beacon from VS Code, Claude Code or any compatible client.
+
+## Two parts: Beacon Local and Beacon Hub
+
+| | Beacon Local | Beacon Hub |
+|---|---|---|
+| Where it runs | On a server of the organization (Docker Compose, ideally with an 8 GB GPU) | In the cloud, operated by the company that sells Beacon |
+| What it does | Indexing, answers, documentation and all the tools above | Accounts, roles per project, license with a 30-day trial, installations, audit trail, tech-lead signatures, GitHub, Jira and Slack, public site and customer portal |
+| What it stores | The code, the index, the documentation and the questions | Metadata only: people, roles, licenses and a log of actions with no text or code |
+
+Without a Hub, Beacon Local works on its own (standalone mode). With a Hub, the Hub serves at its own address the public site (sign-up with a trial or a plan, simulated payment) and the **customer portal** (`/portal.html`), where the administrator sees the license, the plan, the installations with their last contact and the activity Beacon Local reports. See [team mode](docs/en/team-mode.md).
 
 ## Ways to use it
 
-- **One person:** local installation from the repository and the console (`beacon ask`, `beacon sync`). Run `python tools/install.py` for a one-step setup, then use the `beacon` launcher; the [manual installation guide](docs/en/manual-installation.md) also has the long step-by-step process.
-- **A team with roles (team mode):** Beacon connected to Beacon Hub, with `docker compose -f docker-compose.yml -f docker-compose.equipo.yml up -d --build`; see [team mode](docs/en/team-mode.md).
-- **A team:** one server running Docker Compose with a single shared index, accessed from the browser, the console or the REST API. This is the recommended way and is described below.
+- **One person:** local installation from the repository. Run `python tools/install.py` for a one-step setup, then use the `beacon` launcher; the [manual installation guide](docs/en/manual-installation.md) has the step-by-step process.
+- **A team, without accounts:** one server running Docker Compose with a shared index, accessed from the browser, the console or the REST API; described below.
+- **A team with roles (team mode):** Beacon Local connected to Beacon Hub, with `docker compose -f docker-compose.yml -f docker-compose.equipo.yml up -d --build`. Beacon is at http://localhost:8000 and the Hub's site and portal at http://localhost:8100.
+- **Commercial edition:** the one customers receive, with the code compiled (Nuitka), which only serves when registered with the Hub and with a valid license: `docker compose -f docker-compose.yml -f docker-compose.comercial.yml up -d --build`. See [license and terms](docs/en/license-and-terms.md).
 
 ## Quick start with Docker (recommended)
 
@@ -72,10 +91,11 @@ The assistant opens in the browser and guides you: you accept participation, cho
 | Document | Contents |
 |---|---|
 | [Manual installation](docs/en/manual-installation.md) | Without Docker, on Windows and Linux/macOS (macOS verified in CI only); how to share it with a team |
-| [Team mode](docs/en/team-mode.md) | Beacon Hub: accounts, Scrum roles, license and trial, audit trail, GitHub, My work and Where do I start? |
+| [Team mode](docs/en/team-mode.md) | Beacon Hub: accounts, roles per project, license and trial, installations, audit trail, GitHub, Jira and Slack, site and customer portal |
 | [Usage](docs/en/usage.md) | CLI, web interface, automatic sync, exporting and importing projects |
 | [Docker](docs/en/docker.md) | Details and special cases of the container deployment |
 | [Measured quality](docs/en/measured-quality.md) | Results for search, answers and load tests |
+| [License and terms](docs/en/license-and-terms.md) | License, how the product is protected and the subscription terms |
 | [Security](docs/en/security.md) | Known limitations and the API key |
 | [Study mode](docs/en/study-mode.md) | Taking part in the study and analysing the results received |
 | [Model servers](docs/en/model-servers.md) | Ollama (default, recommended) and optional alternatives: LM Studio, llama.cpp, vLLM |

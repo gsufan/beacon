@@ -6,8 +6,8 @@ Beacon tiene dos partes:
 
 | | Beacon Hub (nube) | Beacon Local (equipo o servidor de la organización) |
 |---|---|---|
-| Qué hace | Cuentas, organización, roles Scrum por proyecto, licencia y prueba gratuita, auditoría y conexión con GitHub | Indexa el código, responde preguntas con fuentes y genera la documentación con modelos locales |
-| Qué guarda | Solo metadatos: personas, roles, nombres de proyectos, eventos de auditoría y el token de GitHub de la organización | El código, el índice y la documentación |
+| Qué hace | Cuentas, organización, roles Scrum por proyecto, licencia y prueba gratuita, instalaciones, auditoría, conexión con GitHub, Jira y Slack, sitio público y portal de clientes | Indexa el código, responde preguntas con fuentes y genera la documentación con modelos locales |
+| Qué guarda | Solo metadatos: personas, roles, nombres de proyectos, eventos de auditoría y los tokens de GitHub, Jira y Slack de la organización | El código, el índice y la documentación |
 
 El código y las preguntas nunca viajan al Hub. Beacon Local verifica la sesión y la licencia con la clave pública del
 Hub en cada solicitud, sin consultarlo. Sin un Hub configurado, Beacon funciona solo (modo independiente), como antes.

@@ -6,8 +6,8 @@ Beacon has two parts:
 
 | | Beacon Hub (cloud) | Beacon Local (machine or the organization's server) |
 |---|---|---|
-| What it does | Accounts, organization, Scrum roles per project, license and free trial, audit trail and GitHub connection | Indexes the code, answers questions with sources and generates the documentation with local models |
-| What it stores | Metadata only: people, roles, project names, audit events and the organization's GitHub token | The code, the index and the documentation |
+| What it does | Accounts, organization, Scrum roles per project, license and free trial, installations, audit trail, GitHub, Jira and Slack, public site and customer portal | Indexes the code, answers questions with sources and generates the documentation with local models |
+| What it stores | Metadata only: people, roles, project names, audit events and the organization's GitHub, Jira and Slack tokens | The code, the index and the documentation |
 
 The code and the questions never travel to the Hub. Beacon Local verifies the session and the license with the Hub's
 public key on every request, without calling it. Without a Hub configured, Beacon works on its own (standalone mode),
@@ -116,6 +116,16 @@ hub:
 The first time Beacon connects, it saves the Hub's public key (`public_key`) in that same section; from then on it does
 not accept a different one unless it is changed by hand. It can also be set with the `BEACON_HUB_URL` and
 `BEACON_HUB_PUBLIC_KEY` variables.
+
+### Site and customer portal
+
+At its own address the Hub also serves the public site (http://localhost:8100) and the customer portal
+(http://localhost:8100/portal.html). On the site, the form creates the organization with the 30-day trial or contracts
+a plan (simulated payment). In the portal, each person signs in with their Beacon account; the administrator sees the
+license, the monthly total, the people, the installations with their last heartbeat, the integrations and the activity
+Beacon Local reports, changes plan and sets the address of Beacon Local on their network for the "Open Beacon" button.
+Beacon Local's Team page links to the portal; inside Docker, the address the browser uses is set with
+`BEACON_HUB_PORTAL_URL`. The site files come from the `site/` folder (or `BEACON_HUB_WEB`).
 
 ## Audit trail
 
