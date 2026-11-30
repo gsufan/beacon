@@ -24,7 +24,9 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
     api.listProjects().then((list) => {
       setProjects(list);
       setLoaded(true);
-      if (!projectId && list.length > 0) {
+      // A remembered project that no longer exists (or belongs to another installation on the same port) falls back to the first one.
+      const remembered = localStorage.getItem("beacon:projectId");
+      if (list.length > 0 && !list.some((p) => p.id === remembered)) {
         setProjectId(list[0].id);
       }
     }).catch(() => {
