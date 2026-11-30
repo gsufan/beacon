@@ -350,7 +350,7 @@ const json = (body: unknown) => ({ body: JSON.stringify(body) });
 
 export const hub = {
   status: () =>
-    request<{ mode: "team" | "standalone"; hub_url: string | null; edition?: string; instance?: InstanceStatus }>("/auth/status"),
+    request<{ mode: "team" | "standalone"; hub_url: string | null; portal_url?: string | null; edition?: string; instance?: InstanceStatus }>("/auth/status"),
   registerInstance: (name: string, personal: boolean) =>
     request<{ status: string; instance_id: string }>("/auth/instance", { method: "POST", ...json({ name, personal }) }),
   instances: () => request<{ instances: Installation[] }>("/hub/instances"),

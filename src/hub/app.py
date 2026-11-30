@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from hub import roles as R
@@ -39,6 +40,14 @@ _PROJECT_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 _NOTIFY_LOCAL = {"sincronización": ":arrows_counterclockwise:", "proyecto quitado de Beacon Local": ":wastebasket:",
                  "proyecto registrado en Beacon Local": ":new:"}
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_LOCAL_URL = re.compile(r"^https?://[A-Za-z0-9.\-\[\]:]+(/[^\s]*)?$")
+
+
+def default_web_dir() -> Optional[Path]:
+    """The public site and the customer portal: BEACON_HUB_WEB, or the repository's site/ folder."""
+    configured = os.environ.get("BEACON_HUB_WEB")
+    path = Path(configured) if configured else Path(__file__).resolve().parents[2] / "site"
+    return path if (path / "index.html").is_file() else None
 
 
 class Hub:
@@ -160,6 +169,10 @@ class PlanBody(BaseModel):
     plan: str
 
 
+class LocalUrlBody(BaseModel):
+    url: str = Field(default="", max_length=200)
+
+
 class VerificationBody(BaseModel):
     kind: str = Field(..., pattern="^(doc|answer)$")
     ref: str = Field(..., min_length=1, max_length=500)
@@ -177,7 +190,7 @@ class Heartbeat(BaseModel):
     version: str = Field(default="", max_length=40)
 
 
-def create_app(hub: Hub) -> FastAPI:
+def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
     app = FastAPI(title="Beacon Hub", docs_url="/api/docs", redoc_url=None)
     db = hub.db
 
@@ -215,7 +228,8 @@ def create_app(hub: Hub) -> FastAPI:
                 "seats": org["seats"], "seats_used": seats_used, "period_end": org["period_end"],
                 "days_left": max(0, int((org["period_end"] - time.time()) // 86400)),
                 "expired": org["period_end"] < time.time(), "github_connected": bool(org["github_token"]),
-                "jira_connected": bool(org["jira_token"]), "jira_site": org["jira_site"], "slack_connected": bool(org["slack_webhook"])}
+                "jira_connected": bool(org["jira_token"]), "jira_site": org["jira_site"], "slack_connected": bool(org["slack_webhook"]),
+                "local_url": org["local_url"]}
 
     def notify(org_id: int, text: str) -> None:
         """Team notice in the organization's Slack channel, if it set one up. Never blocks the action."""
@@ -315,6 +329,16 @@ def create_app(hub: Hub) -> FastAPI:
         db.audit(org["id"], user, "plan contratado", detail=f"{PLANS[body.plan]['label']} (pago simulado)")
         notify(org["id"], f":white_check_mark: Plan {PLANS[body.plan]['label']} activo en Beacon por 30 días.")
         return hub.session_response(db.one("SELECT * FROM users WHERE id = ?", (user["id"],)))
+
+    @app.put("/org/local-url")
+    def set_local_url(body: LocalUrlBody, user: dict = Depends(admin)):
+        """Address of the organization's Beacon Local on its own network; the portal links to it."""
+        url = body.url.strip().rstrip("/")
+        if url and not _LOCAL_URL.match(url):
+            raise HTTPException(400, "Dirección no válida; debe empezar con http:// o https://.")
+        db.execute("UPDATE orgs SET local_url = ? WHERE id = ?", (url or None, user["org_id"]))
+        db.audit(user["org_id"], user, "dirección de Beacon Local actualizada", detail=url)
+        return {"local_url": url or None}
 
     @app.put("/org/github")
     def set_github(body: GitHubBody, user: dict = Depends(admin)):
@@ -728,8 +752,12 @@ def create_app(hub: Hub) -> FastAPI:
             author = person["github_login"]
         return {"repo": repo, "commits": github_call(lambda: gh.commits(repo, author=author))}
 
+    # Public site and customer portal, after every API route so they never shadow one.
+    if web_dir:
+        app.mount("/", StaticFiles(directory=str(web_dir), html=True), name="web")
+
     return app
 
 
 def default_app() -> FastAPI:
-    return create_app(Hub(Path(os.environ.get("BEACON_HUB_DATA", "hub-data"))))
+    return create_app(Hub(Path(os.environ.get("BEACON_HUB_DATA", "hub-data"))), default_web_dir())

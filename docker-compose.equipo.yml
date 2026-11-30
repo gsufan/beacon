@@ -20,6 +20,7 @@ services:
   beacon:
     environment:
       - BEACON_HUB_URL=http://hub:8100
+      - BEACON_HUB_PORTAL_URL=http://localhost:8100  # the Hub as the browser reaches it (site and customer portal)
     depends_on:
       hub:
         condition: service_healthy

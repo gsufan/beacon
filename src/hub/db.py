@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS instances (
 # Columns added after the first version; existing databases get them on start.
 MIGRATIONS = [
     ("orgs", "jira_site", "TEXT"), ("orgs", "jira_email", "TEXT"), ("orgs", "jira_token", "TEXT"),
-    ("orgs", "slack_webhook", "TEXT"), ("projects", "jira_project", "TEXT"), ("users", "jira_user", "TEXT"),
+    ("orgs", "slack_webhook", "TEXT"), ("orgs", "local_url", "TEXT"), ("projects", "jira_project", "TEXT"), ("users", "jira_user", "TEXT"),
 ]
 
 

@@ -38,6 +38,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY --from=compile /out/*.so /app/src/
 COPY --from=frontend-build /app/frontend/dist ./frontend/dist
+# Public site and customer portal that Beacon Hub serves at /
+COPY site/ ./site/
+ENV BEACON_HUB_WEB=/app/site
 ENV PYTHONPATH=/app/src
 
 RUN printf '#!/bin/sh\nexec python -c "from core.cli import app; app()" "$@"\n' > /usr/local/bin/beacon \

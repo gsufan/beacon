@@ -214,6 +214,7 @@
       <a href="#planes">Planes</a>
       <a href="#descargas">Descargas</a>
       <a href="#preguntas">Preguntas</a>
+      <a href="portal.html" class="hub-only" hidden>Ingresar</a>
     </nav>
     <button class="btn primary small head-cta" data-plan="trial">Probar gratis</button>
     <button class="menu-btn" id="menu" aria-label="Abrir el menú" aria-expanded="false" aria-controls="nav">
@@ -402,7 +403,10 @@ docker compose -f docker-compose.yml \
 
 <footer>
   <div class="wrap">
-    <div class="disclaimer"><b>Sitio de demostración.</b> Almenara Software SpA es una empresa ficticia y los precios son un ejercicio académico del
+    <div class="disclaimer hub-only" hidden><b>Sitio de demostración servido por Beacon Hub.</b> Almenara Software SpA es una empresa ficticia y los precios
+    son un ejercicio académico del Proyecto de Título «Beacon» (Ingeniería en Informática, INACAP, 2026). Aquí el formulario crea una organización real en
+    este Hub, con su cuenta de administrador; el pago de los planes es simulado.</div>
+    <div class="disclaimer pages-only"><b>Sitio de demostración.</b> Almenara Software SpA es una empresa ficticia y los precios son un ejercicio académico del
     Proyecto de Título «Beacon» (Ingeniería en Informática, INACAP, 2026). La contratación de esta página es una simulación: no se cobra
     nada, no se crea ninguna cuenta y los datos del formulario no salen de tu navegador.</div>
     <div>© 2026 Beacon · Almenara Software SpA (ficticia) · <a href="https://github.com/gsufan/beacon">Repositorio</a></div>
@@ -417,9 +421,11 @@ docker compose -f docker-compose.yml \
       <div class="field"><label for="f-org">Nombre de la organización</label><input id="f-org" required autocomplete="organization" placeholder="Ej.: Constructora Andes SpA"><div class="err" id="e-org"></div></div>
       <div class="field"><label for="f-name">Tu nombre</label><input id="f-name" required autocomplete="name" placeholder="Ej.: Camila Rojas"><div class="err" id="e-name"></div></div>
       <div class="field"><label for="f-email">Correo de trabajo</label><input id="f-email" type="email" required autocomplete="email" placeholder="nombre@empresa.cl"><div class="err" id="e-email"></div></div>
+      <div class="field hub-only" hidden><label for="f-pass">Contraseña</label><input id="f-pass" type="password" autocomplete="new-password" minlength="8"><div class="hint">Mínimo 8 caracteres. Con ella entras al portal y a Beacon.</div><div class="err" id="e-pass"></div></div>
       <div class="field" id="users-field"><label for="f-users">Número de usuarios</label><input id="f-users" type="number" min="1" max="500" inputmode="numeric"><div class="hint" id="h-users"></div></div>
       <div class="summary" id="m-summary" aria-live="polite"></div>
-      <p class="muted" style="margin-top:12px">Simulación académica: no se pide medio de pago y estos datos no se envían a ningún lugar.</p>
+      <p class="muted pages-only" style="margin-top:12px">Simulación académica: no se pide medio de pago y estos datos no se envían a ningún lugar.</p>
+      <p class="muted hub-only" style="margin-top:12px" hidden>Demostración académica: se crea la organización en este Beacon Hub y entras a su portal. No se pide medio de pago; el cobro de los planes es simulado.</p>
     </div>
     <div class="m-body" id="m-done" hidden></div>
     <div class="m-foot">
@@ -461,6 +467,18 @@ docker compose -f docker-compose.yml \
     ["Asesoría para varias GPU o modelos mayores", 0, 0, 1],
   ];
   const TRIAL_MAX = 5;
+  // Served by Beacon Hub (same origin as its API): the form creates a real organization instead of simulating it.
+  let HUB = false;
+  const SESSION_KEY = "beacon-portal:session";
+  fetch("plans", { headers: { Accept: "application/json" } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => {
+      if (!d || !Array.isArray(d.plans)) return;
+      HUB = true;
+      document.querySelectorAll(".hub-only").forEach((el) => (el.hidden = false));
+      document.querySelectorAll(".pages-only").forEach((el) => (el.hidden = true));
+    })
+    .catch(() => {});
   const $ = (id) => document.getElementById(id);
   const clp = (n) => "$" + n.toLocaleString("es-CL");
   const planFor = (n) => PLANS.find((p) => n >= p.min && n <= p.max) || PLANS[PLANS.length - 1];
@@ -552,7 +570,7 @@ docker compose -f docker-compose.yml \
       const n = parseInt($("seats").value, 10);
       $("f-users").value = n >= p.min && n <= p.max ? n : p.min;
     }
-    ["org", "name", "email"].forEach((k) => { $("e-" + k).textContent = ""; $("f-" + k).removeAttribute("aria-invalid"); });
+    ["org", "name", "email", "pass"].forEach((k) => { $("e-" + k).textContent = ""; $("f-" + k).removeAttribute("aria-invalid"); });
     $("m-fields").hidden = false;
     $("m-done").hidden = true;
     $("m-confirm").hidden = false;
@@ -576,6 +594,7 @@ docker compose -f docker-compose.yml \
       name: [$("f-name").value.trim().length >= 2, "Escribe tu nombre."],
       email: [/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($("f-email").value.trim()), "Escribe un correo válido, por ejemplo nombre@empresa.cl."],
     };
+    if (HUB) checks.pass = [$("f-pass").value.length >= 8, "La contraseña debe tener al menos 8 caracteres."];
     let first = null;
     for (const [k, [ok, msg]] of Object.entries(checks)) {
       $("e-" + k).textContent = ok ? "" : msg;
@@ -586,9 +605,34 @@ docker compose -f docker-compose.yml \
     return !first;
   }
 
+  async function signupInHub() {
+    const post = async (path, body, token) => {
+      const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
+        body: JSON.stringify(body) });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "No se pudo completar el registro.");
+      return data;
+    };
+    $("m-confirm").disabled = true;
+    try {
+      let session = await post("signup", { org_name: $("f-org").value.trim(), name: $("f-name").value.trim(),
+        email: $("f-email").value.trim(), password: $("f-pass").value });
+      if (plan !== "trial") session = await post("org/plan", { plan }, session.session);
+      try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch {}
+      location.href = "portal.html?bienvenida=1";
+    } catch (err) {
+      $("e-email").textContent = err.message;
+      $("f-email").setAttribute("aria-invalid", "true");
+      $("f-email").focus();
+    } finally {
+      $("m-confirm").disabled = false;
+    }
+  }
+
   $("checkout-form").addEventListener("submit", (e) => {
     e.preventDefault();
     if (!validate()) return;
+    if (HUB) return signupInHub();
     const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const org = esc($("f-org").value.trim());
     const email = esc($("f-email").value.trim());

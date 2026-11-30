@@ -308,7 +308,9 @@ def auth_status():
         blocked = None
     except instance.InstanceBlockedError as e:
         blocked = str(e)
-    return {"mode": "team" if url else "standalone", "hub_url": url, "edition": edition.EDITION,
+    # The Hub address as the browser reaches it (inside Docker, BEACON_HUB_URL is the internal one).
+    portal = os.environ.get("BEACON_HUB_PORTAL_URL", url) if url else None
+    return {"mode": "team" if url else "standalone", "hub_url": url, "portal_url": portal, "edition": edition.EDITION,
             "instance": {"registered": instance.credentials() is not None, "revoked": bool(state.get("revoked")),
                          "lease_exp": state.get("lease_exp"), "blocked": blocked}}
 

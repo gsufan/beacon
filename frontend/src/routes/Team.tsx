@@ -1,4 +1,4 @@
-import { Copy, Trash2, Users } from "lucide-react";
+import { Copy, ExternalLink, Trash2, Users } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../components/AuthProvider";
 import { useLanguage } from "../components/LanguageSelector";
@@ -33,6 +33,11 @@ export default function Team() {
   const [repoDrafts, setRepoDrafts] = useState<Record<string, string>>({});
   const [jiraDrafts, setJiraDrafts] = useState<Record<string, string>>({});
   const [addMember, setAddMember] = useState<Record<string, { user: string; role: Role }>>({});
+  const [portalUrl, setPortalUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    hub.status().then((s) => setPortalUrl(s.portal_url ?? null)).catch(() => {});
+  }, []);
 
   const load = useCallback(() => {
     hub.org().then(setOrg).catch(() => {});
@@ -66,7 +71,14 @@ export default function Team() {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-10 px-10 pb-12 pt-6">
-      <PageHeader icon={Users} title={t("nav_team")} subtitle={org ? t("team_subtitle", { org: org.name }) : undefined} />
+      <PageHeader icon={Users} title={t("nav_team")} subtitle={org ? t("team_subtitle", { org: org.name }) : undefined}>
+        {portalUrl && (
+          <a href={`${portalUrl.replace(/\/$/, "")}/portal.html`} target="_blank" rel="noreferrer" className={secondaryButton}>
+            <ExternalLink size={15} aria-hidden="true" />
+            {t("team_portal")}
+          </a>
+        )}
+      </PageHeader>
 
       {message && (
         <p

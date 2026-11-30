@@ -21,6 +21,9 @@ COPY src/ ./src/
 RUN pip install --no-cache-dir -e .
 
 COPY --from=frontend-build /app/frontend/dist ./frontend/dist
+# Public site and customer portal that Beacon Hub serves at /
+COPY site/ ./site/
+ENV BEACON_HUB_WEB=/app/site
 
 EXPOSE 8000
 

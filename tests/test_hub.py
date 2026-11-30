@@ -218,3 +218,23 @@ def test_every_role_can_be_assigned_and_has_a_label(client):
     for role in R.ROLES:
         assert client.put(f"/projects/api/members/{uid}", json={"role": role}, headers=admin).status_code == 200, role
     assert client.put(f"/projects/api/members/{uid}", json={"role": "jefe"}, headers=admin).status_code == 400
+
+
+def test_hub_serves_the_site_and_portal_without_shadowing_the_api(tmp_path):
+    web = tmp_path / "web"
+    web.mkdir()
+    (web / "index.html").write_text("<h1>sitio</h1>", encoding="utf-8")
+    (web / "portal.html").write_text("<h1>portal</h1>", encoding="utf-8")
+    c = TestClient(create_app(Hub(tmp_path / "data"), web))
+    assert "sitio" in c.get("/").text
+    assert "portal" in c.get("/portal.html").text
+    assert c.get("/plans").json()["plans"]
+    assert c.get("/org").status_code == 401
+
+
+def test_admin_sets_the_beacon_local_address_shown_in_the_portal(client):
+    admin = _auth(client.post("/signup", json={"org_name": "Acme", "name": "Ana", "email": "ana@acme.cl", "password": "secreto123"}))
+    assert client.get("/org", headers=admin).json()["local_url"] is None
+    assert client.put("/org/local-url", json={"url": "javascript:alert(1)"}, headers=admin).status_code == 400
+    assert client.put("/org/local-url", json={"url": "http://beacon.acme.local:8000/"}, headers=admin).json() == {"local_url": "http://beacon.acme.local:8000"}
+    assert client.get("/org", headers=admin).json()["local_url"] == "http://beacon.acme.local:8000"

@@ -118,6 +118,16 @@ La primera vez que Beacon se conecta, guarda en esa misma sección la clave púb
 no acepta otra sin que se cambie a mano. También se puede fijar con las variables `BEACON_HUB_URL` y
 `BEACON_HUB_PUBLIC_KEY`.
 
+### Sitio y portal de clientes
+
+El Hub también sirve, en su misma dirección, el sitio público (http://localhost:8100) y el portal de clientes
+(http://localhost:8100/portal.html). En el sitio, el formulario crea la organización con la prueba de 30 días o contrata
+un plan (pago simulado). En el portal, cada persona entra con su cuenta de Beacon; el administrador ve la licencia, el
+total mensual, las personas, las instalaciones con su último latido, las integraciones y la actividad que reporta
+Beacon Local, cambia de plan e indica la dirección de Beacon Local en su red para el botón «Abrir Beacon». La página
+Equipo de Beacon Local enlaza al portal; dentro de Docker, su dirección para el navegador se fija con
+`BEACON_HUB_PORTAL_URL`. Los archivos del sitio salen de la carpeta `site/` (o de `BEACON_HUB_WEB`).
+
 ## Auditoría
 
 El Hub registra quién hizo qué y cuándo: inicios de sesión, invitaciones, roles, proyectos, plan, y desde Beacon
