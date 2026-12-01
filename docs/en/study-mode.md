@@ -8,39 +8,20 @@ result is a file that the person reviews and, if they want, sends with a button 
 
 ## For participants
 
-Requirements: Python 3.10, 3.11 or 3.12 (3.10 or 3.11 on Windows; 3.13 or later does not work yet), Git, Node 20 or later (to build the interface once) and
-[Ollama](https://ollama.com) with the models Beacon uses (`ollama pull llama3:8b` and
-`ollama pull qwen3-embedding:0.6b`). A GPU speeds up the answers a lot, but it is not required.
+You need Git, [Ollama](https://ollama.com) running and about 5.3 GB for the models. A GPU speeds up the answers a lot, but it is not required.
 
-**Windows (PowerShell):**
+1. Install Beacon with the [package](manual-installation.md#with-the-package-without-cloning-the-repository) or from the [repository](manual-installation.md#quick-way-with-the-repository).
+2. If you used the package, download the models (the repository installer already does it):
 
-```powershell
-git clone https://github.com/gsufan/beacon.git
-cd beacon
-python tools/install.py
-.\beacon
-```
+   ```text
+   ollama pull qwen3-embedding:0.6b
+   ollama pull llama3:8b
+   ```
+3. Start the study:
 
-```powershell
-beacon study
-```
-
-**macOS and Linux:**
-
-```bash
-git clone https://github.com/gsufan/beacon.git
-cd beacon
-python3 tools/install.py
-./beacon
-```
-
-```bash
-beacon study
-```
-
-The installer sets up the environment, the dependencies, the web interface and the models. The launcher opens a console with the environment active: run the last command there.
-
-If Python 3.13 or later is your default, run the installer with a supported version (for example `py -3.11 tools/install.py`; on Linux with none, `uv run --no-project --python 3.12 tools/install.py`, see the [manual installation](manual-installation.md)).
+   ```text
+   beacon study
+   ```
 
 The assistant opens in the browser (`http://127.0.0.1:8000/study`) and guides you through five steps:
 
@@ -50,7 +31,7 @@ The assistant opens in the browser (`http://127.0.0.1:8000/study`) and guides yo
 3. **Repository.** An https address of a public repository (up to 3,000 code files). Beacon clones it, indexes it and loads the answer model into memory, so the time of the first question does not include that load.
 4. **Questions.** At least 3, about things you really want to know about the code. Each answer is rated
    (correct, partly, incorrect, don't know). Beacon measures the time, not the browser. An answer has a length cap and, if the model takes more than 3 minutes, it stops by itself with a notice; you can also press "Cancel" while waiting.
-5. **Wrap-up.** Experience, optional identity and review of the file. When it is generated, `beacon-estudio-resultados-<id>.json` (and `beacon-estudio-identidad-<id>.json`, if one was given) are left in the project's root folder; they can also be downloaded or copied. If the study has a submission destination configured, a **Send my results** button appears: it sends exactly the content shown on screen (and the identity only if the box is ticked) and shows a receipt code. If there is no destination, or sending fails, download the file and send it through the channel given in the invitation.
+5. **Wrap-up.** Experience, optional identity and review of the file. When it is generated, `beacon-estudio-resultados-<id>.json` (and `beacon-estudio-identidad-<id>.json`, if one was given) are left in Beacon's folder (the repository one or, with the package, `.beacon` in your user folder); they can also be downloaded or copied. If the study has a submission destination configured, a **Send my results** button appears: it sends exactly the content shown on screen (and the identity only if the box is ticked) and shows a receipt code. If there is no destination, or sending fails, download the file and send it through the channel given in the invitation.
 
 ### Where the cloned repository ends up
 

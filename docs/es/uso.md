@@ -2,6 +2,8 @@
 
 # Uso
 
+**En esta guía:** [consola](#cli) · [editor (MCP)](#beacon-en-el-editor-mcp) · [preguntas abiertas](#preguntas-abiertas-sobre-todo-el-repositorio) · [espacio en disco](#espacio-en-disco) · [interfaz web](#interfaz-web) · [cambiar el modelo](#cambiar-el-modelo-de-lenguaje-y-su-ventana-de-contexto) · [sincronización automática](#watcher-automático-cuándo-corre) · [prioridad de las consultas](#prioridad-de-las-consultas-sobre-la-documentación) · [monitoreo](#monitoreo-del-servidor-de-modelos) · [respaldo](#respaldo-completo-y-reversión-de-una-actualización) · [exportar e importar](#exportarimportar-proyectos)
+
 ## CLI
 
 ```bash
@@ -32,13 +34,8 @@ beacon import <archivo.zip> --repo-path <ruta>   # registra un proyecto desde un
 beacon serve                         # levanta la API + UI en http://127.0.0.1:8000
 ```
 
-> **Nota sobre terminales en Windows**: los comandos de la CLI usan `rich` para
-> la salida con colores/checkmarks, lo que requiere una consola Win32 real.
-> En **Git Bash / MinTTY** eso puede hacer que comandos como `beacon doctor`
-> fallen con un traceback al intentar escribir un carácter con color (la
-> terminal no expone el handle de consola que `rich` necesita). No es un bug
-> de Beacon — ejecuta la CLI desde **PowerShell**, **cmd.exe** o **Windows
-> Terminal**, donde funciona sin problemas.
+> **En Windows, usa PowerShell, cmd o Windows Terminal.** En Git Bash, algunos comandos (como `beacon doctor`) pueden fallar
+> al mostrar colores, porque `rich` necesita una consola de Windows.
 
 **Idioma de la consola**: la ayuda y los mensajes salen en español si el sistema operativo está en español (cualquier variante) y en inglés en cualquier otro caso. Para forzar uno, define `BEACON_LANG=es` o `BEACON_LANG=en`. Los nombres de los comandos y de las opciones son siempre en inglés.
 
@@ -88,10 +85,18 @@ Con `beacon serve` corriendo (y la UI ya compilada, ver [instalacion-manual.md](
 - **Chat**: preguntas en lenguaje natural sobre el código indexado. Conserva el historial de preguntas de la sesión (se reinicia al cambiar de proyecto) y muestra, junto a cada respuesta, sus fuentes separadas en coincidencia semántica y grafo de llamadas, con la similitud, las líneas y el código de cada una. La cabecera indica el modelo en uso y si Ollama responde; si una consulta falla, la pregunta se conserva y se puede reintentar.
 - **Docs**: árbol de la documentación generada por archivo, con carpetas plegables y filtro de texto. `OVERVIEW.md` es el resumen del repositorio: uno por carpeta y uno de todo el proyecto.
 - **Primeros pasos**: arma una ruta para quien llega al proyecto. «Qué leer primero» ordena los archivos según cuántos otros archivos los llaman (sin contar las pruebas), con su propósito tomado de la documentación, sus funciones más usadas y quién más los conoce. El glosario reúne los términos del dominio con el archivo donde aparecen. En modo equipo, «Primeras issues» ordena las issues abiertas por radio de impacto: cuántas funciones llaman al código que tocan, y las etiquetas como «good first issue» las suben en la lista.
-- **Depurar**: «Pega tu error» recibe un traceback, un stack trace o la salida de un compilador (Python, JavaScript/TypeScript, Java/Kotlin, Go, Rust y cualquier formato `archivo:línea`), ubica cada línea en el código indexado, separa lo que está fuera del proyecto (librerías) y explica qué significa el error, dónde ocurre, su causa probable y qué revisar, con las funciones como fuentes y quién conoce esos archivos. Si ninguna línea apunta al proyecto, busca el código relacionado con el mensaje. «¿Por qué está así?» toma una función (o un archivo y sus líneas), lee con `git blame` qué commits escribieron cada línea, junta sus mensajes y las issues que mencionan, y explica cuándo y por qué se introdujo y cómo cambió; si los mensajes no lo explican, lo dice. Cada fuente del chat tiene un enlace a esta vista. «Antes del PR» (también `beacon review` en la terminal, desde la carpeta del repositorio) compara los cambios locales, con y sin commit, contra la rama base (`origin/HEAD`, `main` o `master`, o la que se indique con `--base`): lista las funciones cambiadas con cuántos lugares dependen de ellas, marca las que no tienen pruebas (ni existentes ni agregadas en el cambio), indica las pruebas que conviene correr, avisa qué respuestas y documentos verificados quedarían obsoletos, sugiere revisores entre quienes más conocen esos archivos (sin incluir al autor) y redacta un borrador de la descripción del pull request con las issues del commit o de la rama. Las líneas de los archivos muy editados se comparan con la versión indexada, así que conviene sincronizar antes.
+- **Depurar**, con tres herramientas:
+  - **«Pega tu error»** recibe una traza o la salida de un compilador (Python, JavaScript/TypeScript, Java/Kotlin, Go, Rust y cualquier formato `archivo:línea`). Ubica las líneas en el código, separa lo que es de librerías y explica qué significa el error, dónde ocurre, su causa probable y qué revisar, con las fuentes y quién conoce esos archivos. Si ninguna línea es del proyecto, busca código relacionado con el mensaje.
+  - **«¿Por qué está así?»** toma una función, o un archivo y sus líneas. Con `git blame`, los mensajes de los commits y las issues que mencionan, explica cuándo y por qué se escribió y cómo cambió; si los mensajes no lo explican, lo dice. También se abre desde cada fuente del chat.
+  - **«Antes del PR»** (o `beacon review`, desde la carpeta del repositorio) compara los cambios locales, con o sin commit, contra `origin/HEAD`, `main`, `master` o la rama indicada con `--base`. Muestra:
+    - las funciones cambiadas, cuántos lugares dependen de ellas y cuáles no tienen pruebas, ni existentes ni agregadas en el cambio;
+    - las pruebas que conviene correr y las respuestas y los documentos verificados que quedarían obsoletos;
+    - los revisores sugeridos según quién conoce esos archivos (sin incluir al autor) y un borrador de la descripción, con las issues de los commits o de la rama.
+
+    Las líneas de los archivos muy editados se comparan con la versión indexada, así que conviene sincronizar antes.
 - **Configuración**: proyectos (registro por ruta local o clonado por URL desde GitHub/GitLab/Bitbucket, sincronización de varios a la vez, watcher automático opcional y eliminación con confirmación), proveedor y modelos de IA (detectados desde Ollama, con aviso si un modelo configurado no está instalado) y clave de API.
 
-El tema claro u oscuro se elige en la barra lateral, y las tipografías vienen empaquetadas: la interfaz no hace peticiones a servicios externos.
+El tema claro u oscuro se elige en la barra lateral, y las tipografías vienen empaquetadas. En modo equipo, si hay un repositorio de GitHub vinculado, la interfaz carga desde GitHub las fotos de perfil públicas.
 
 Soporta español e inglés (selector en la barra lateral).
 
@@ -113,43 +118,18 @@ Beacon arma el prompt con el presupuesto de la ventana configurada, así que una
 
 ## Watcher automático: cuándo corre
 
-El watcher no es un proceso aparte ni un cron job: es un **hilo en segundo
-plano dentro del proceso de `beacon serve`** (`_auto_watch_loop` en
-`src/core/api.py`). Cada 5 minutos revisa los proyectos con `auto_watch`
-activado; si el proyecto es remoto hace `git pull`, y luego sincroniza solo si
-hay commits nuevos. Funciona igual con o sin Docker: lo único que necesita es
-que el servidor esté levantado.
+El watcher es un hilo dentro de `beacon serve`. Cada 5 minutos revisa los proyectos con `auto_watch` activado: si el proyecto se
+clonó por URL, hace `git pull`, y sincroniza solo si hay commits nuevos. Funciona igual con Docker.
 
-Casos límite a tener en cuenta:
-
-- **Sin `beacon serve` no hay watcher.** Los comandos de la CLI (`beacon sync`,
-  `beacon ask`, etc.) no levantan el hilo; si solo usas la CLI, sincroniza a
-  mano con `beacon sync <id>`.
-- **Se apaga con el servidor.** El hilo es *daemon*: al cerrar `beacon serve`
-  (o detener el contenedor `beacon`) el watcher se detiene con él y retoma al
-  volver a levantarlo.
-- **La primera revisión ocurre 5 minutos después de arrancar**, no al inicio
-  (el ciclo duerme antes de revisar). Si necesitas el índice al día de
-  inmediato, usa `beacon sync <id>` o el botón "Sincronizar" de la UI.
-- **Los cambios en `auto_watch` no requieren reiniciar.** Cada ciclo relee
-  `config.yaml`, así que `beacon edit <id> --auto-watch` / `--no-auto-watch`
-  (o el toggle de la UI) se aplica en el siguiente ciclo.
-- **No se pisa con otros syncs, ni siquiera desde otra consola.** Cada
-  proyecto tiene un bloqueo a nivel de sistema operativo
-  (`data/<id>/.sync.lock`). Si el watcher, la UI o un `beacon sync`/`beacon
-  docs` en otra consola ya está trabajando sobre un proyecto, el segundo no
-  empieza: la CLI termina con un aviso, la UI muestra el mensaje en el estado
-  del sync y el watcher reintenta en el siguiente ciclo. Si un proceso se cae
-  a mitad (Ctrl+C, se cierra la consola), el sistema operativo libera el
-  bloqueo solo; no hay que borrar nada a mano.
-- **Un error no detiene el watcher.** Si falla un proyecto (por ejemplo, un
-  `git pull` sin red), se registra en el log, el proyecto queda con estado
-  `error` en la UI y el ciclo sigue con los demás.
-- **Un solo proceso de servidor.** `beacon serve` levanta Uvicorn con un único
-  proceso, así que hay un único watcher. Con varios *workers* (`uvicorn
-  --workers N`) habría un watcher por worker; el bloqueo por proyecto evita que
-  escriban a la vez, pero se harían revisiones redundantes, así que esa
-  configuración no se recomienda.
+| Situación | Qué pasa |
+|---|---|
+| `beacon serve` no está abierto | No hay watcher: usa `beacon sync <id>` |
+| Se cierra el servidor | El watcher se detiene y vuelve cuando abres el servidor |
+| El servidor acaba de empezar | La primera revisión ocurre a los 5 minutos; para actualizar antes, usa `beacon sync <id>` o «Sincronizar» |
+| Cambias `auto_watch` | Se aplica en el siguiente ciclo, sin reiniciar |
+| Otro proceso ya trabaja en el proyecto | Un bloqueo (`data/<id>/.sync.lock`) impide que empiece otro: la consola y la web avisan, y el watcher lo intenta en el siguiente ciclo. Si un proceso se cae, el sistema libera el bloqueo: no hay que borrar nada |
+| Falla un proyecto (por ejemplo, sin red) | Se registra el error, el proyecto queda en estado `error` y sigue con los demás |
+| Usas varios *workers* de Uvicorn | No se recomienda: cada uno tendría su watcher. El bloqueo evita que escriban a la vez, pero repetirían revisiones |
 
 ## Prioridad de las consultas sobre la documentación
 

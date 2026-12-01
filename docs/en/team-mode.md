@@ -83,9 +83,9 @@ browsers.
 | Slack | Team notices (someone joined, a role changed, a project was added or synced, the plan was contracted) and "Share in Slack" for an answer | An incoming webhook (`https://hooks.slack.com/services/...`), which picks the channel |
 
 From a "Where do I start?" answer you can **comment on the issue** (GitHub or Jira) or **share it in Slack**; both
-ask for confirmation, because they send the answer and its reference files (not the code) to that tool, and both are
-recorded in the audit trail. Beacon sends nothing to Slack on its own except the team notices, which carry no
-questions or code.
+ask for confirmation, because they send that tool the answer, which could include code, and its reference files; both are also
+recorded in the audit trail. The Overview summary is shared in Slack with one click, without another confirmation. On
+its own, Beacon only sends Slack the team notices, which carry no questions or code.
 
 **Who knows these files.** Next to each answer, Beacon Local shows who changed the cited files the most, read from the
 repository's git history (names and number of commits, no emails). It needs a clone with history; a copy without

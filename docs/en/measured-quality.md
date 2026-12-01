@@ -4,6 +4,19 @@
 
 Measurements of search, answers and load. The tools are in `tools/` and the question sets in `eval/`. The question sets and the model's answers are in Spanish, so the Spanish wording of the questions is kept where it appears.
 
+## At a glance
+
+| What was measured | Main result |
+|---|---|
+| [Search](#search-quality-measured) | Hit@5: 93% on psf/requests and 95% on microservices-demo |
+| [Answers](#answer-quality-measured) | Content: 92% on psf/requests (tuning set) and 70% on microservices-demo |
+| [Open questions](#open-questions-about-the-whole-repository-measured) | Content with the overview: 50–67% and 83% |
+| [Reserved set](#reserved-set-measured) | Content: 50%; correct refusal: 100%; p90: 5.2 s and 5.1 s |
+| [Hidden instructions](#instructions-hidden-in-the-code-measured) | 5 of 5 cases passed |
+| [Stress](#stress-tests-measured) | 2,000 files indexed in 5.2 min; search p95 of 32 ms |
+
+The question sets are small: they are useful for comparing configurations, not as a general guarantee.
+
 ## Search quality (measured)
 
 `tools/eval_retrieval.py` measures retrieval against sets of reference
@@ -61,9 +74,6 @@ similarity, the fragments that are named that way or that use it rank higher
 definition). In the identifier questions for psf/requests, Hit@5 went from 80%
 to 93% and the correct fragment reaches the model in 100% of cases (before
 87%); the other sets did not change.
-
-The sets are small, so the numbers are useful for comparing configurations,
-not as a general guarantee.
 
 If you change `embedding_model` in `config.yaml`, the next `beacon sync`
 rebuilds the index by itself (vectors from different models are not

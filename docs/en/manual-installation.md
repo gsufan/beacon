@@ -1,32 +1,32 @@
 [Español](../es/instalacion-manual.md) | **English**
 
-# Manual installation (without Docker)
+# Installation without Docker
 
-Everything is done from a console; Docker is not needed.
+| Option | Who it is for | Besides Git and Ollama, you need |
+|---|---|---|
+| [Package](#with-the-package-without-cloning-the-repository) (recommended) | People who want to use Beacon | `uv` (uses Python 3.11 and downloads it if needed) |
+| [Repository, quick way](#quick-way-with-the-repository) | People who modify Beacon | Python and Node 20+ |
+| [Repository, step by step](#step-by-step-windows-powershell) | People who prefer doing it by hand or had a problem with the script | Python and Node 20+ |
 
-## Requirements
+[Ollama](https://ollama.com/) must be running (or `ollama serve` in another console).
 
-- **Python 3.10, 3.11 or 3.12**; on Windows, 3.10 or 3.11 (3.11 recommended, which is the version used by
-  Docker and the CI). Python 3.13 or later **does not work yet**: the
-  `tree-sitter-languages` dependency does not publish packages for those
-  versions and `pip install` fails with *"No matching distribution found"*. On
-  Windows you can have several versions installed and choose with `py -3.11`.
-- [Node.js](https://nodejs.org/) 20+ (to build the web UI and run its tests)
-- [Ollama](https://ollama.com/) installed and running (the desktop app leaves
-  it running in the background; if not, `ollama serve` in another console)
-- Git
+**Python versions:**
+
+| System | Versions | Reason |
+|---|---|---|
+| Windows | 3.10 or **3.11** | With 3.12, `chroma-hnswlib` needs a C++ compiler |
+| macOS and Linux | 3.10, **3.11** or 3.12 | |
+| All | 3.13 or later **does not work** | `tree-sitter-languages` publishes no packages for those versions |
 
 ## With the package (without cloning the repository)
 
-Each version published in [Releases](https://github.com/gsufan/beacon/releases) includes a `.whl` package with Beacon, the web interface and Beacon Hub: you do not need to clone the repository or have Node. If no version has been published yet, use the quick way below.
-
-You need Git, [Ollama](https://ollama.com) and [uv](https://docs.astral.sh/uv/getting-started/installation/), which uses Python 3.11 and downloads it if needed. Copy the link of the `.whl` from Releases and replace it in the first command:
+The package includes Beacon, the web interface and Beacon Hub. First install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run:
 
 ```text
-uv tool install --python 3.11 WHL_LINK
+uv tool install --python 3.11 https://github.com/gsufan/beacon/releases/download/v0.3.0/beacon-0.3.0-py3-none-any.whl
 ```
 
-The following commands are the same on Windows, macOS and Linux. If the terminal does not find `beacon`, run `uv tool update-shell` and open another one.
+Other versions are in [Releases](https://github.com/gsufan/beacon/releases). The following commands are the same on Windows, macOS and Linux. If the terminal does not find `beacon`, run `uv tool update-shell` and open another one.
 
 ```text
 ollama pull qwen3-embedding:0.6b
@@ -35,7 +35,7 @@ beacon doctor
 beacon serve
 ```
 
-If you already have Python 3.11, you can also install it with `pipx install --python 3.11 WHL_LINK`.
+If you already have Python 3.11, you can also install it with `pipx install --python 3.11 https://github.com/gsufan/beacon/releases/download/v0.3.0/beacon-0.3.0-py3-none-any.whl`.
 
 The configuration, indexes and documentation are kept in the `.beacon` folder of your user, outside the Python environment; to use another folder, set `BEACON_HOME`. The package does not use the data of a cloned copy of the repository. To move it, run `beacon backup` in the copy and `beacon restore` with the newly installed package, before any other Beacon command (projects you added from a folder must still be at the same path). Uninstalling with `uv tool uninstall beacon` keeps the data.
 
@@ -71,13 +71,11 @@ python3 tools/install.py
 beacon doctor
 ```
 
-The installer sets up the environment, the dependencies, the web interface and the models. The launcher opens a console with the environment active: run the last command there. If your default Python is not 3.10, 3.11 or 3.12, run the installer with one of those versions (for example, `py -3.11` on Windows or `python3.11` on macOS and Linux). On Windows use 3.10 or 3.11: with 3.12, one dependency (`chroma-hnswlib`) needs a C++ compiler.
-
-The launcher (`beacon.cmd` on Windows, `beacon` on Linux/macOS) lives in the project root. Without arguments it opens a console with the virtual environment already active, so you can use `beacon ...` directly; with arguments it runs that command (for example `.\beacon doctor`). You never need to activate the environment by hand.
+The launcher (`.\beacon` or `./beacon`) opens a console with the environment active: run the last command there. You can also add the command to the launcher, for example `.\beacon doctor`. If your default Python is not supported, run the installer with `py -3.11` on Windows or `python3.11` on macOS and Linux.
 
 On Debian/Ubuntu you may first need `sudo apt install python3-venv`.
 
-**If your Python is 3.13 or later** (it is the default on Debian 13 and on recent Ubuntu and Fedora releases, and the system packages do not offer 3.12), install [uv](https://docs.astral.sh/uv/) and let it download a Python 3.12 without touching the system:
+**If your Linux system has Python 3.13 or later** (Debian 13, recent Ubuntu and Fedora), `uv` downloads Python 3.12 without changing the system one:
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh    # then open a new terminal
@@ -165,7 +163,7 @@ machine; the automatic watcher does require `beacon serve`.
 
 ## Using `beacon` from any folder
 
-The `beacon` command is an executable created inside the virtual environment (`.venv\Scripts\beacon.exe` on Windows, `.venv/bin/beacon` on Linux and macOS) when you run `pip install -e .`. To use it from any folder without activating the environment, you have to add **that environment folder** to the `PATH`, not the project root (which contains no executable).
+This section is for the installation from the repository; with the package, `uv` or `pipx` set it up. The `beacon` command is an executable created inside the virtual environment (`.venv\Scripts\beacon.exe` on Windows, `.venv/bin/beacon` on Linux and macOS) when you run `pip install -e .`. To use it from any folder without activating the environment, you have to add **that environment folder** to the `PATH`, not the project root (which contains no executable).
 
 ```powershell
 # Windows, only for the current console
@@ -181,6 +179,5 @@ export PATH="/path/to/beacon/.venv/bin:$PATH"
 
 After that, `beacon projects` or `beacon ask <id> "question"` work from any folder. Keep in mind:
 
-- **The configuration and the data are still the project's.** `beacon` looks for `config/config.yaml` and `data/` next to the code, not in the folder where it is run, so it always uses the same registered projects and indexes. The two configuration files can be changed with the `DEUDA_TECNICA_CONFIG` and `DEUDA_TECNICA_CREDENTIALS` environment variables; the `data/` folder has no equivalent variable.
+- **The configuration and the data are still those of that copy of the repository.** `beacon` looks for `config/config.yaml` and `data/` next to the code, not in the folder where it is run, so it always uses the same registered projects and indexes. The two configuration files can be changed with the `DEUDA_TECNICA_CONFIG` and `DEUDA_TECNICA_CREDENTIALS` environment variables; the `data/` folder has no equivalent variable.
 - **Relative `repo_path` values are interpreted from the folder where the command is run**, not from the project's. A project registered with `../requests-main` is only found if the command is run from the project folder (or an equivalent one). To use `beacon` from any folder you must register the repositories with absolute paths (`beacon add <id> --repo-path C:\path\to\repo`, or edit `repo_path` with `beacon edit <id> --repo-path ...`).
-- **`pipx install .` is not supported for now.** `pyproject.toml` does not declare the dependencies (they are in `requirements.txt`), so a non-editable installation is left without them and `beacon` fails at startup with `ModuleNotFoundError`.

@@ -2,6 +2,8 @@
 
 # Usage
 
+**In this guide:** [console](#cli) · [editor (MCP)](#beacon-in-the-editor-mcp) · [open questions](#open-questions-about-the-whole-repository) · [disk space](#disk-space) · [web interface](#web-interface) · [changing the model](#changing-the-language-model-and-its-context-window) · [automatic sync](#automatic-watcher-when-it-runs) · [query priority](#questions-go-before-documentation) · [monitoring](#model-server-monitoring) · [backup](#full-backup-and-rolling-back-an-update) · [export and import](#exportingimporting-projects)
+
 ## CLI
 
 ```bash
@@ -32,13 +34,8 @@ beacon import <file.zip> --repo-path <path>   # registers a project from an expo
 beacon serve                         # starts the API + UI at http://127.0.0.1:8000
 ```
 
-> **Note on Windows terminals**: the CLI commands use `rich` for colored
-> output and check marks, which requires a real Win32 console. In **Git Bash /
-> MinTTY** this can make commands such as `beacon doctor` fail with a
-> traceback when they try to write a colored character (the terminal does not
-> expose the console handle that `rich` needs). It is not a Beacon bug — run
-> the CLI from **PowerShell**, **cmd.exe** or **Windows Terminal**, where it
-> works without problems.
+> **On Windows, use PowerShell, cmd or Windows Terminal.** In Git Bash, some commands (such as `beacon doctor`) may fail
+> when showing colors, because `rich` needs a Windows console.
 
 **Console language**: help and messages are shown in Spanish if the operating system is in Spanish (any variant) and in English otherwise. To force one, set `BEACON_LANG=es` or `BEACON_LANG=en`. Command and option names are always in English.
 
@@ -88,10 +85,18 @@ With `beacon serve` running (and the UI already built, see [manual-installation.
 - **Chat**: natural-language questions about the indexed code. It keeps the session's question history (reset when you change project) and shows, next to each answer, its sources split into semantic match and call graph, with the similarity, the lines and the code of each one. The header shows the model in use and whether Ollama responds; if a query fails, the question is kept and can be retried.
 - **Docs**: tree of the documentation generated per file, with collapsible folders and a text filter. `OVERVIEW.md` is the repository overview: one summary per folder and one for the whole project.
 - **First steps**: builds a route for someone new to the project. «What to read first» orders the files by how many other files call them (tests excluded), with their purpose taken from the documentation, their most used functions and who knows them best. The glossary gathers the domain terms with the file where each appears. In team mode, «First issues» orders the open issues by impact radius: how many functions call the code they touch, and labels such as «good first issue» move them up the list.
-- **Debug**: «Paste your error» takes a traceback, a stack trace or compiler output (Python, JavaScript/TypeScript, Java/Kotlin, Go, Rust and any `file:line` format), locates each line in the indexed code, separates what is outside the project (libraries) and explains what the error means, where it happens, its probable cause and what to check, with the functions as sources and who knows those files. If no line points to the project, it searches the code related to the message. «Why is it like this?» takes a function (or a file and its lines), reads with `git blame` which commits wrote each line, gathers their messages and the issues they mention, and explains when and why it was introduced and how it changed; if the messages do not say, it says so. Each chat source links to this view. «Before the PR» (also `beacon review` in the terminal, from the repository folder) compares the local changes, committed or not, against the base branch (`origin/HEAD`, `main` or `master`, or the one given with `--base`): it lists the changed functions with how many places depend on them, flags those without tests (neither existing nor added in the change), names the tests worth running, warns which verified answers and documents would become outdated, suggests reviewers among the people who know those files best (excluding the author) and drafts the pull request description with the issues from the commits or the branch name. Lines of heavily edited files are compared with the indexed version, so syncing first helps.
+- **Debug**, with three tools:
+  - **«Paste your error»** takes a stack trace or compiler output (Python, JavaScript/TypeScript, Java/Kotlin, Go, Rust and any `file:line` format). It locates the lines in the code, separates what belongs to libraries and explains what the error means, where it happens, its probable cause and what to check, with the sources and who knows those files. If no line belongs to the project, it searches for code related to the message.
+  - **«Why is it like this?»** takes a function, or a file and its lines. With `git blame`, the commit messages and the issues they mention, it explains when and why it was written and how it changed; if the messages do not explain it, it says so. It also opens from each chat source.
+  - **«Before the PR»** (or `beacon review`, from the repository folder) compares the local changes, committed or not, against `origin/HEAD`, `main`, `master` or the branch given with `--base`. It shows:
+    - the changed functions, how many places depend on them and which ones have no tests, neither existing nor added in the change;
+    - the tests worth running and the verified answers and documents that would become outdated;
+    - the suggested reviewers, based on who knows those files (excluding the author), and a draft description with the issues from the commits or the branch.
+
+    Lines of heavily edited files are compared with the indexed version, so syncing first helps.
 - **Settings**: projects (registration by local path or cloning by URL from GitHub/GitLab/Bitbucket, syncing several at once, optional automatic watcher and deletion with confirmation), AI provider and models (detected from Ollama, with a warning if a configured model is not installed) and API key.
 
-The light or dark theme is chosen in the sidebar, and the typefaces are bundled: the interface makes no requests to external services.
+The light or dark theme is chosen in the sidebar, and the typefaces are bundled. In team mode, if a GitHub repository is linked, the interface loads the public profile pictures from GitHub.
 
 It supports Spanish and English (selector in the sidebar).
 
@@ -113,43 +118,18 @@ Beacon builds the prompt with the budget of the configured window, so a larger w
 
 ## Automatic watcher: when it runs
 
-The watcher is not a separate process or a cron job: it is a **background
-thread inside the `beacon serve` process** (`_auto_watch_loop` in
-`src/core/api.py`). Every 5 minutes it checks the projects with `auto_watch`
-enabled; if the project is remote it runs `git pull`, and then syncs only if
-there are new commits. It works the same with or without Docker: all it needs
-is for the server to be running.
+The watcher is a thread inside `beacon serve`. Every 5 minutes it checks the projects with `auto_watch` enabled: if the project was
+cloned by URL, it runs `git pull`, and it syncs only if there are new commits. It works the same with Docker.
 
-Edge cases to keep in mind:
-
-- **Without `beacon serve` there is no watcher.** CLI commands (`beacon sync`,
-  `beacon ask`, etc.) do not start the thread; if you only use the CLI, sync
-  by hand with `beacon sync <id>`.
-- **It stops with the server.** The thread is a *daemon*: when `beacon serve`
-  is closed (or the `beacon` container is stopped) the watcher stops with it
-  and resumes when you start it again.
-- **The first check happens 5 minutes after startup**, not at the start (the
-  loop sleeps before checking). If you need the index up to date right away,
-  use `beacon sync <id>` or the "Sync" button in the UI.
-- **Changes to `auto_watch` do not require a restart.** Each cycle rereads
-  `config.yaml`, so `beacon edit <id> --auto-watch` / `--no-auto-watch` (or the
-  UI toggle) takes effect on the next cycle.
-- **It does not collide with other syncs, not even from another console.**
-  Each project has an operating-system-level lock (`data/<id>/.sync.lock`). If
-  the watcher, the UI or a `beacon sync`/`beacon docs` in another console is
-  already working on a project, the second one does not start: the CLI ends
-  with a notice, the UI shows the message in the sync status and the watcher
-  retries on the next cycle. If a process dies midway (Ctrl+C, the console is
-  closed), the operating system releases the lock by itself; there is nothing
-  to delete by hand.
-- **An error does not stop the watcher.** If a project fails (for example, a
-  `git pull` without network), it is logged, the project is left with status
-  `error` in the UI and the cycle continues with the others.
-- **A single server process.** `beacon serve` starts Uvicorn with a single
-  process, so there is a single watcher. With several *workers* (`uvicorn
-  --workers N`) there would be one watcher per worker; the per-project lock
-  prevents them from writing at the same time, but there would be redundant
-  checks, so that configuration is not recommended.
+| Situation | What happens |
+|---|---|
+| `beacon serve` is not running | There is no watcher: use `beacon sync <id>` |
+| The server is closed | The watcher stops and comes back when you start the server |
+| The server has just started | The first check happens after 5 minutes; to update sooner, use `beacon sync <id>` or "Sync" |
+| You change `auto_watch` | It takes effect on the next cycle, without a restart |
+| Another process is already working on the project | A lock (`data/<id>/.sync.lock`) keeps a second one from starting: the console and the web show a notice, and the watcher tries on the next cycle. If a process dies, the system releases the lock: there is nothing to delete |
+| A project fails (for example, no network) | The error is logged, the project is left with status `error` and it continues with the others |
+| You use several Uvicorn *workers* | Not recommended: each one would have its own watcher. The lock keeps them from writing at the same time, but they would repeat checks |
 
 ## Questions go before documentation
 

@@ -4,9 +4,12 @@
 
 Complementa el inicio rápido del [README](../../README.es.md).
 
-**Nota sobre `repo_path` local**: si registras un proyecto con `source_type: local` apuntando a una ruta de tu máquina, esa ruta tiene que estar además montada como volumen en `docker-compose.yml` para que el contenedor la vea — el modo **"Clonar desde URL"** (ver Configuración en la UI) no tiene este problema, porque el clonado ocurre dentro del contenedor.
-
-Sin GPU, Ollama corre sobre CPU (más lento pero funciona). El compose incluye, comentada, la configuración para usar GPU NVIDIA si el host la tiene.
+| Caso | Qué hacer |
+|---|---|
+| **Proyecto en una carpeta local** | Monta esa carpeta como volumen en `docker-compose.yml`. Con **«Clonar desde URL»** no hace falta |
+| **Sin GPU** | Ollama usa la CPU: funciona, pero más lento |
+| **GPU NVIDIA** | Activa la configuración que viene comentada en `docker-compose.yml` |
+| **Inicio** | Beacon espera a que Ollama esté listo (`depends_on: condition: service_healthy`), para que no falle la primera consulta |
 
 **Docker Desktop en un notebook con Windows y GPU de 8 GB** (probado el
 1-oct-2026 con una RTX 5070 Laptop): todo funciona —contenedores, GPU dentro
@@ -34,5 +37,3 @@ Repetido el 26-nov-2026 con la versión final, en esta segunda configuración (B
 de Windows): imagen construida desde un clon limpio en 1,5 minutos, `beacon doctor` en verde, psf/requests
 clonado por URL e indexado en 26 s (738 fragmentos), y respuestas con fuentes en unos 4 s, incluido el
 rechazo de una pregunta sin respuesta en el código.
-
-El contenedor `beacon` espera a que `ollama` pase su healthcheck (`depends_on: condition: service_healthy`) antes de arrancar, así que no falla la primera consulta por arrancar antes de que Ollama esté listo.

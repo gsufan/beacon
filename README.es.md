@@ -1,50 +1,95 @@
-[English](README.md) | **Español**
+<div align="center">
 
-# Beacon
+# 🔦 Beacon
+
+### El centro de apoyo del desarrollador
+
+**Entiende, documenta y trabaja sobre código que no conoces, con modelos de IA locales.**
 
 [![Tests](https://github.com/gsufan/beacon/actions/workflows/tests.yml/badge.svg)](https://github.com/gsufan/beacon/actions/workflows/tests.yml)
+[![Paquete](https://github.com/gsufan/beacon/actions/workflows/package.yml/badge.svg)](https://github.com/gsufan/beacon/actions/workflows/package.yml)
+[![Versión](https://img.shields.io/github/v/release/gsufan/beacon?label=versi%C3%B3n&color=6d3bea)](https://github.com/gsufan/beacon/releases/latest)
+![Python](https://img.shields.io/badge/Python-3.10%20a%203.12-3776ab?logo=python&logoColor=white)
+[![Licencia](https://img.shields.io/badge/licencia-no%20comercial-d6336c)](LICENSE)
 
-**Centro de apoyo al desarrollador**: ayuda a cada integrante de un equipo a comprender, documentar y trabajar sobre un código que no conoce del todo, usando RAG (retrieval-augmented generation) sobre modelos de lenguaje que se ejecutan en la propia máquina o servidor de la organización, sin enviar el código a servicios externos. Las respuestas citan el archivo y las líneas de donde salen, para que puedan verificarse. En modo equipo, cada persona entra con un rol por proyecto, trabaja sobre sus issues de GitHub o Jira y le pregunta a Beacon por dónde empezar, qué probar y a quién preguntar.
+[English](README.md) · **Español**
 
-Proyecto de título — INACAP, 2026. Sitio de demostración, con planes y manual de usuario: https://gsufan.github.io/beacon/
+[🌐 Sitio](https://gsufan.github.io/beacon/) · [🚀 Instalación](#-instalación) · [📚 Documentación](#-documentación) · [📖 Manual (PDF)](https://gsufan.github.io/beacon/Beacon_Manual_de_Usuario.pdf)
 
-## Qué hace
+<img src="site/img/chat.jpg" alt="Chat de Beacon: una respuesta sobre el código, con los archivos y las líneas que usó como fuente" width="850">
 
-**Comprender el código**
+</div>
 
-1. Indexa un repositorio con un **chunker políglota basado en AST** (tree-sitter), que entiende la estructura real de funciones, clases y métodos en 10 lenguajes: Python (`.py`), JavaScript (`.js`, `.jsx`), TypeScript (`.ts`, `.tsx`), Java (`.java`), Go (`.go`), C# (`.cs`), C (`.c`, `.h`), C++ (`.cpp`, `.cc`, `.hpp`), Rust (`.rs`) y PHP (`.php`). Los archivos de otros lenguajes no se indexan.
-2. Genera embeddings locales (Ollama + `qwen3-embedding:0.6b`, multilingüe) y los guarda en **ChromaDB**.
-3. Responde preguntas con un motor RAG con **expansión por grafo de llamadas** (si el código citado llama a otra función indexada, se agrega al contexto) y reglas explícitas contra respuestas inventadas: si el código no tiene la respuesta, lo dice.
-4. Genera documentación `.md` por archivo, de forma incremental, y un resumen por carpeta y del proyecto. El líder técnico puede verificar o corregir cada documento y cada respuesta.
+---
 
-**Trabajar sobre las tareas del equipo**
+## ✨ Qué puedes hacer
 
-5. **Mi trabajo**: las issues de GitHub o Jira de cada persona, con «¿Por dónde empiezo?» (archivos y funciones que conviene leer), un plan de implementación y «¿Qué probar?» (pruebas de regresión, casos nuevos y huecos).
-6. **Depurar**: «Pega tu error» explica un traceback sobre el código indexado; «¿Por qué está así?» reconstruye la historia de una función con `git blame` y las issues; «Antes del PR» (también `beacon review`) lista funciones cambiadas, dependientes, pruebas faltantes, revisores sugeridos y un borrador de la descripción.
-7. **Primeros pasos** y **Panorama**: qué leer primero al llegar a un proyecto, glosario, quién conoce cada módulo y su factor bus según el historial de git.
-8. Respuestas en **lenguaje simple** para soporte, producto y jefaturas, y avisos y respuestas compartidas en **Slack**.
-9. Disponible por **interfaz web**, **CLI**, **API REST** y como servidor **MCP** (`beacon mcp`) para usar Beacon desde VS Code, Claude Code u otro cliente compatible.
+| | |
+|---|---|
+| 💬 **Preguntar al código** | Respuestas con el archivo y las líneas de donde salen. Si la respuesta no está en el código, las reglas le piden a Beacon decirlo en vez de inventarla |
+| 📝 **Documentarlo** | Un documento por archivo, que se actualiza cuando cambia el código, y un resumen del proyecto. El líder técnico puede corregirlos y verificarlos |
+| 🎯 **Empezar una tarea** | Tus issues de GitHub o Jira, con «¿Por dónde empiezo?», un plan de implementación y «¿Qué probar?» |
+| 🐞 **Depurar** | «Pega tu error» explica una traza, y «¿Por qué está así?» cuenta la historia de un fragmento |
+| 🔍 **Revisar antes del PR** | Qué depende de tu cambio, qué pruebas faltan, quién puede revisarlo y un borrador de la descripción |
+| 🧭 **Conocer un proyecto** | Qué leer primero, un glosario, quién conoce cada módulo y su factor bus |
+| 👥 **Trabajar en equipo** | Roles por proyecto, respuestas en lenguaje simple para quienes no programan y avisos en Slack |
 
-## Dos partes: Beacon Local y Beacon Hub
+Puedes usarlo desde la **web**, la **consola**, la **API REST** o tu **editor** (MCP: VS Code, Claude Code y otros).
 
-| | Beacon Local | Beacon Hub |
-|---|---|---|
-| Dónde corre | En un servidor de la organización (Docker Compose, idealmente con una GPU de 8 GB) | En la nube, operado por la empresa que comercializa Beacon |
-| Qué hace | Indexa, responde, documenta y todas las herramientas anteriores | Cuentas, roles por proyecto, licencia con 30 días de prueba, instalaciones, auditoría, firmas del líder técnico, conexión con GitHub, Jira y Slack, sitio público y portal de clientes |
-| Qué guarda | El código, el índice, la documentación y las preguntas | Solo metadatos: personas, roles, licencias y un registro de acciones sin texto ni código |
+**Lenguajes que indexa:** Python · JavaScript · TypeScript · Java · Go · C# · C · C++ · Rust · PHP
 
-Sin Hub, Beacon Local funciona solo (modo independiente). Con Hub, el Hub sirve en su misma dirección el sitio público (contratación con prueba o plan, pago simulado) y el **portal de clientes** (`/portal.html`), donde el administrador ve la licencia, el plan, las instalaciones con su último contacto y la actividad que reporta Beacon Local. Ver [modo equipo](docs/es/modo-equipo.md).
+<details>
+<summary>📸 <b>Ver más capturas</b></summary>
+<br>
 
-## Modos de uso
+| Mi trabajo: por dónde empezar una issue | Antes del PR: impacto y borrador |
+|---|---|
+| <img src="site/img/mi-trabajo.jpg" alt="Mi trabajo, con una issue y los archivos que conviene leer" width="420"> | <img src="site/img/antes-del-pr.jpg" alt="Antes del PR, con las funciones cambiadas, las pruebas y los revisores" width="420"> |
 
-- **Una persona:** instalación local desde el repositorio. Ejecuta `python tools/install.py` para prepararlo todo en un paso y usa después el lanzador `beacon`; la [instalación manual](docs/es/instalacion-manual.md) incluye el proceso paso a paso.
-- **Un equipo, sin cuentas:** un servidor con Docker Compose y un índice compartido, al que se accede desde el navegador, la consola o la API REST; se describe a continuación.
-- **Un equipo con roles (modo equipo):** Beacon Local conectado a Beacon Hub, con `docker compose -f docker-compose.yml -f docker-compose.equipo.yml up -d --build`. Beacon queda en http://localhost:8000 y el sitio y el portal del Hub en http://localhost:8100.
-- **Edición comercial:** la que reciben los clientes, con el código compilado (Nuitka), que solo atiende registrada en el Hub y con licencia vigente: `docker compose -f docker-compose.yml -f docker-compose.comercial.yml up -d --build`. Ver [licencia y términos](docs/es/licencia-y-terminos.md).
+</details>
 
-## Inicio rápido con Docker (recomendado)
+---
 
-Levanta Beacon **y** Ollama en contenedores, sin instalar Python ni Node en tu máquina.
+## 🚀 Instalación
+
+| Quiero… | Opción |
+|---|---|
+| 👤 Usarlo en mi equipo | [📦 Paquete](#-paquete) |
+| 🖥️ Compartirlo en un servidor, sin cuentas | [🐳 Docker](#-docker) |
+| 👥 Usarlo con cuentas y roles | [🤝 Modo equipo](docs/es/modo-equipo.md#puesta-en-marcha) |
+| 🛠️ Modificar el código | [💻 Desde el repositorio](docs/es/instalacion-manual.md#forma-rápida-con-el-repositorio) |
+
+> [!TIP]
+> Se recomienda una GPU con **8 GB** de memoria de video. Sin GPU también funciona, pero más lento. Los modelos ocupan unos 5,3 GB.
+
+### 📦 Paquete
+
+Necesitas [Git](https://git-scm.com/downloads), [Ollama](https://ollama.com) abierto y [uv](https://docs.astral.sh/uv/getting-started/installation/), que usa Python 3.11 y lo descarga si hace falta. No necesitas clonar este repositorio ni instalar Node. Los comandos son iguales en Windows, macOS y Linux.
+
+**1.** Instala Beacon y descarga los modelos:
+
+```text
+uv tool install --python 3.11 https://github.com/gsufan/beacon/releases/download/v0.3.0/beacon-0.3.0-py3-none-any.whl
+ollama pull qwen3-embedding:0.6b
+ollama pull llama3:8b
+beacon doctor
+```
+
+**2.** Agrega un proyecto y abre Beacon:
+
+```text
+beacon add mi-proyecto --url https://github.com/usuario/repositorio.git
+beacon sync mi-proyecto --docs
+beacon serve
+```
+
+**3.** Abre **http://127.0.0.1:8000** y pregunta. 🎉
+
+Si la terminal no encuentra `beacon`, ejecuta `uv tool update-shell` y abre otra. Para usar una carpeta de tu equipo, cambia `--url …` por `--repo-path RUTA`. [Más opciones y solución de problemas →](docs/es/instalacion-manual.md)
+
+### 🐳 Docker
+
+Levanta Beacon y Ollama en un servidor, sin instalar Python ni Node.
 
 ```bash
 git clone https://github.com/gsufan/beacon.git
@@ -52,79 +97,84 @@ cd beacon
 cp config/config.example.yaml config/config.yaml
 ```
 
-Edita `config/config.yaml`: deja `host: http://ollama:11434` (el nombre `ollama` lo resuelve la red interna de Docker Compose — no uses `localhost` ahí) y agrega el/los repo(s) que quieras indexar.
+En `config/config.yaml`, **cambia** `host` por `http://ollama:11434` y ejecuta:
 
 ```bash
 docker compose up -d --build
-
-# primera vez: descargar los modelos dentro del contenedor de Ollama
 docker compose exec ollama ollama pull qwen3-embedding:0.6b
 docker compose exec ollama ollama pull llama3:8b
-
-# indexar un proyecto
-docker compose exec beacon beacon sync <project_id>
-docker compose exec beacon beacon docs <project_id>
+docker compose exec beacon beacon add mi-proyecto --url https://github.com/usuario/repositorio.git
+docker compose exec beacon beacon sync mi-proyecto --docs
 ```
 
-La UI queda en `http://localhost:8000`. `./config` y `./data` quedan
-montados desde tu máquina, así que la configuración y los índices
-persisten entre reinicios del contenedor.
+Abre **http://localhost:8000**. La configuración y los datos se conservan en `config/` y `data/`.
 
-Más detalles (GPU en Windows, rutas locales, healthcheck) en [docs/es/docker.md](docs/es/docker.md).
+> [!IMPORTANT]
+> Si otras personas de tu red pueden acceder al servidor, [activa la clave de API](docs/es/seguridad.md). En un notebook con Windows y 8 GB de memoria de video, conviene [usar el Ollama de Windows](docs/es/docker.md).
 
-## Participar en el estudio (modo estudio)
+---
 
-Si te invitaron a probar Beacon para el estudio de evaluación, necesitas Python 3.10, 3.11 o 3.12 (en Windows, 3.10 o 3.11; el 3.13 o superior todavía no funciona), Git, Node 20+ y [Ollama](https://ollama.com) con los modelos instalados. Si tu sistema solo tiene Python 3.13 o superior (por ejemplo Debian 13), la [instalación manual](docs/es/instalacion-manual.md) explica cómo resolverlo con un comando usando `uv`.
+## 🏗️ Cómo funciona
 
-**Windows (PowerShell):**
-
-```powershell
-git clone https://github.com/gsufan/beacon.git
-cd beacon
-python tools/install.py
-.\beacon
+```mermaid
+flowchart LR
+    R[📁 Repositorio] --> C[🌳 tree-sitter<br/>funciones, clases y métodos]
+    C --> E[🔢 Embeddings locales<br/>qwen3-embedding]
+    E --> V[(🗄️ ChromaDB)]
+    Q([💬 Pregunta]) --> B[🔎 Búsqueda híbrida<br/>y grafo de llamadas]
+    V --> B
+    B --> L[🧠 Modelo local<br/>llama3:8b]
+    L --> A([✅ Respuesta<br/>con fuentes])
 ```
 
-```powershell
-beacon study
-```
+Beacon tiene dos partes. **Beacon Local funciona por sí solo**; el Hub se agrega para trabajar en equipo.
 
-**macOS y Linux:**
+| | 🏠 Beacon Local | ☁️ Beacon Hub |
+|---|---|---|
+| **Dónde** | En tu equipo o en un servidor de la organización | En la nube, a cargo de quien comercializa Beacon |
+| **Qué hace** | Indexa, responde y documenta el código | Cuentas, roles, licencias, auditoría, GitHub, Jira, Slack y portal de clientes |
+| **Qué guarda** | El código, el índice y la documentación | Metadatos: personas, roles, licencias y acciones, sin el código ni las preguntas; también los tokens de las integraciones |
 
-```bash
-git clone https://github.com/gsufan/beacon.git
-cd beacon
-python3 tools/install.py
-./beacon
-```
+> [!NOTE]
+> 🔒 **El código se analiza con modelos locales**, sin una IA externa. Por el Hub pasan metadatos, datos de las issues y el texto que alguien decide compartir en Slack o en una issue, que podría incluir código. Un editor conectado por MCP puede enviar las respuestas a su propio modelo. [Más detalles →](docs/es/modo-equipo.md)
 
-```bash
-beacon study
-```
+---
 
-El instalador prepara el entorno, las dependencias, la interfaz web y los modelos. El lanzador abre una consola con el entorno activo: ejecuta ahí el último comando.
+## 📊 Resultados
 
-El asistente se abre en el navegador y te guía: aceptas la participación, eliges (o no) compartir los datos de tu equipo, pegas la dirección de un repositorio público, haces al menos 3 preguntas valorando cada respuesta y revisas el resultado. Al terminar, `beacon-estudio-resultados-<id>.json` queda en la carpeta del proyecto (sin código, rutas ni tu nombre); envíalo con el botón «Enviar mis resultados» (si está disponible) o por el canal de la invitación. Detalle en [docs/es/estudio.md](docs/es/estudio.md).
-
-## Documentación
-
-| Documento | Contenido |
+| Medición | Resultado |
 |---|---|
-| [Instalación manual](docs/es/instalacion-manual.md) | Sin Docker, en Windows y Linux/macOS (en macOS, pruebas automáticas y una sesión en un Mac con chip M4); cómo compartirlo con un equipo |
-| [Modo equipo](docs/es/modo-equipo.md) | Beacon Hub: cuentas, roles por proyecto, licencia y prueba, instalaciones, auditoría, GitHub, Jira y Slack, sitio y portal de clientes |
-| [Uso](docs/es/uso.md) | CLI, interfaz web, sincronización automática, exportar e importar proyectos |
-| [Docker](docs/es/docker.md) | Detalles y casos particulares del despliegue con contenedores |
-| [Calidad medida](docs/es/calidad-medida.md) | Resultados de la búsqueda, de las respuestas y de las pruebas de carga |
-| [Licencia y términos](docs/es/licencia-y-terminos.md) | Licencia, cómo se protege el producto y condiciones de la suscripción |
-| [Seguridad](docs/es/seguridad.md) | Limitaciones conocidas y clave de API |
-| [Modo estudio](docs/es/estudio.md) | Participar en el estudio y analizar los resultados recibidos |
-| [Servidores de modelos](docs/es/servidores-de-modelos.md) | Ollama (por defecto, recomendado) y alternativas opcionales: LM Studio, llama.cpp, vLLM |
-| [Desarrollo](docs/es/desarrollo.md) | Estructura del código, frontend y pruebas |
+| 🔎 El fragmento correcto está entre los 5 primeros | **93 %** en psf/requests · **95 %** en Online Boutique |
+| ⏱️ Tiempo de respuesta en un repositorio reservado (p90) | **5,2 s** y **5,1 s** en dos corridas |
+| ✍️ Contenido correcto en ese repositorio | **50 %**, frente a 92 % en el repositorio usado para ajustar Beacon |
+| 📦 Indexar 2.000 archivos | **5,2 min** |
 
-## Resultados en breve
+Son conjuntos de preguntas pequeños, medidos con una GPU de 8 GB: sirven para comparar configuraciones, no como garantía. **Las respuestas pueden tener errores, así que conviene revisar sus fuentes.** [Método y todos los resultados →](docs/es/calidad-medida.md)
 
-Sobre `psf/requests` (30 preguntas), el fragmento que responde aparece entre los cinco primeros resultados en el 93 % de los casos. Con 2.000 archivos, el indexado completo toma 5,2 minutos y la búsqueda tiene un p95 de 32 ms (sin contar el modelo de lenguaje). Los conjuntos de preguntas son chicos: sirven para comparar configuraciones, no como garantía general. Detalle en [Calidad medida](docs/es/calidad-medida.md).
+---
 
-## Licencia
+## 📚 Documentación
 
-Código disponible, uso no comercial — ver [LICENSE](LICENSE). Se puede descargar, usar, estudiar y modificar gratis con fines académicos, educativos, de investigación o personales. El uso comercial requiere una suscripción o permiso escrito de los autores. Las versiones publicadas antes del 27 de noviembre de 2026 conservan la licencia MIT.
+| Para empezar | Para el equipo | Para profundizar |
+|---|---|---|
+| 💻 [Instalación](docs/es/instalacion-manual.md) | 👥 [Modo equipo](docs/es/modo-equipo.md) | 📊 [Calidad medida](docs/es/calidad-medida.md) |
+| 📘 [Uso](docs/es/uso.md) | 🔐 [Seguridad](docs/es/seguridad.md) | 🧠 [Servidores de modelos](docs/es/servidores-de-modelos.md) |
+| 🐳 [Docker](docs/es/docker.md) | ⚖️ [Licencia y términos](docs/es/licencia-y-terminos.md) | 🛠️ [Desarrollo](docs/es/desarrollo.md) |
+
+🧪 **¿Te invitaron al estudio?** Sigue la [guía del modo estudio](docs/es/estudio.md).
+
+---
+
+## ⚖️ Licencia
+
+Código disponible para **uso no comercial**: puedes descargarlo, usarlo, estudiarlo y modificarlo gratis con fines académicos, educativos, de investigación, personales o de evaluación. El uso comercial requiere una suscripción o un permiso escrito de los autores. Las versiones anteriores al 27 de noviembre de 2026 conservan la licencia MIT. [Ver la licencia →](LICENSE)
+
+<div align="center">
+
+---
+
+Hecho con 💜 en Chile por **Gabriel Sufán** y **Tomás Villablanca**
+
+🎓 Proyecto de título · INACAP · 2026
+
+</div>

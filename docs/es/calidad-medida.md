@@ -4,6 +4,19 @@
 
 Mediciones de la búsqueda, de las respuestas y de la carga. Las herramientas están en `tools/` y los conjuntos de preguntas en `eval/`.
 
+## En breve
+
+| Qué se midió | Resultado principal |
+|---|---|
+| [Búsqueda](#calidad-de-la-búsqueda-medida) | Hit@5: 93% en psf/requests y 95% en microservices-demo |
+| [Respuestas](#calidad-de-las-respuestas-medida) | Contenido: 92% en psf/requests (conjunto de ajuste) y 70% en microservices-demo |
+| [Preguntas abiertas](#preguntas-abiertas-sobre-todo-el-repositorio-medidas) | Contenido con el resumen: 50–67% y 83% |
+| [Conjunto reservado](#conjunto-reservado-medido) | Contenido: 50%; rechazo correcto: 100%; p90: 5,2 s y 5,1 s |
+| [Instrucciones ocultas](#instrucciones-ocultas-en-el-código-medido) | 5 de 5 casos aprobados |
+| [Estrés](#pruebas-de-estrés-medidas) | 2.000 archivos indexados en 5,2 min; búsqueda con p95 de 32 ms |
+
+Los conjuntos son pequeños: sirven para comparar configuraciones, no como garantía general.
+
 ## Calidad de la búsqueda (medida)
 
 `tools/eval_retrieval.py` mide la recuperación contra conjuntos de
@@ -62,9 +75,6 @@ usan (si la pregunta es "¿dónde se usa…?", pesa más quien lo usa que la
 definición). En las preguntas con identificadores de psf/requests, Hit@5
 pasó de 80% a 93% y el fragmento correcto llega al modelo en el 100% de los
 casos (antes 87%); los demás conjuntos no cambiaron.
-
-Los conjuntos son chicos, así que los números sirven para comparar
-configuraciones, no como garantía general.
 
 Si cambias `embedding_model` en `config.yaml`, el próximo `beacon sync`
 reconstruye el índice solo (los vectores de modelos distintos no son

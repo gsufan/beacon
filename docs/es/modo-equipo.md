@@ -85,9 +85,9 @@ los navegadores.
 | Slack | Avisos del equipo (alguien se unió, cambió un rol, se agregó o sincronizó un proyecto, se contrató el plan) y «Compartir en Slack» de una respuesta | Un webhook entrante (`https://hooks.slack.com/services/...`), que elige el canal |
 
 Desde una respuesta de «¿Por dónde empiezo?» se puede **comentar en la issue** (GitHub o Jira) o **compartir en
-Slack**; ambas piden confirmación, porque envían la respuesta y los archivos de referencia (no el código) a esa
-herramienta, y quedan en la auditoría. Beacon no envía nada a Slack por su cuenta salvo los avisos del equipo, que
-no incluyen preguntas ni código.
+Slack**; ambas piden confirmación, porque envían a esa herramienta la respuesta, que podría incluir código, y los archivos de referencia; además,
+quedan en la auditoría. El resumen del Panorama se comparte en Slack con un clic, sin otra confirmación. Por su cuenta,
+Beacon solo envía a Slack los avisos del equipo, que no incluyen preguntas ni código.
 
 **Quién conoce estos archivos.** Junto a cada respuesta, Beacon Local muestra quiénes cambiaron más los archivos
 citados, leído del historial de git del repositorio (nombres y número de commits, sin correos). Requiere un clon con
