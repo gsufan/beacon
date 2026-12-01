@@ -20,13 +20,33 @@ Everything is done from a console; Docker is not needed.
 
 One script does the whole setup: virtual environment, dependencies, `config/config.yaml` (copied from the example), web interface (if Node is installed) and the two Ollama models (if Ollama is installed).
 
+**Windows (PowerShell):**
+
+```powershell
+git clone https://github.com/gsufan/beacon.git
+cd beacon
+python tools/install.py
+.\beacon
+```
+
+```powershell
+beacon doctor
+```
+
+**macOS and Linux:**
+
 ```bash
 git clone https://github.com/gsufan/beacon.git
 cd beacon
-python tools/install.py    # Python 3.10-3.12; e.g. py -3.11 (Windows) or python3.11 (Linux/macOS)
-.\beacon                   # opens a console with the environment active (Linux/macOS: ./beacon)
+python3 tools/install.py
+./beacon
+```
+
+```bash
 beacon doctor
 ```
+
+The installer sets up the environment, the dependencies, the web interface and the models. The launcher opens a console with the environment active: run the last command there. If your default Python is not 3.10, 3.11 or 3.12, run the installer with one of those versions (for example, `py -3.11` on Windows or `python3.11` on macOS and Linux).
 
 The launcher (`beacon.cmd` on Windows, `beacon` on Linux/macOS) lives in the project root. Without arguments it opens a console with the virtual environment already active, so you can use `beacon ...` directly; with arguments it runs that command (for example `.\beacon doctor`). You never need to activate the environment by hand.
 
@@ -90,7 +110,7 @@ Notes for Windows:
 
 ## Steps (Linux / macOS)
 
-> **Platform status.** Tested by hand on Windows 11 and on a clean Debian 13. On macOS (Apple Silicon) the continuous integration runs the backend tests, the web interface tests and build, the installer and the launcher on every push; it has **not** been tried by hand on a Mac, and the models cannot be exercised there (no GPU in CI). If you try it on a Mac, a report is welcome.
+> **Platform status.** Tested by hand on Windows 11 and on a clean Debian 13. On macOS (Apple Silicon) the continuous integration runs the backend tests, the web interface tests and build, the installer and the launcher on every push; the models cannot run there (no GPU in CI). In addition, an external person installed it on an M4 Mac with 24 GB of memory, imported an already indexed project, queried it with the local models and synced it. Docker, Beacon Hub and the commercial edition were not evaluated on that machine.
 
 ```bash
 git clone https://github.com/gsufan/beacon.git && cd beacon

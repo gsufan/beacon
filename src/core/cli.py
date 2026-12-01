@@ -408,8 +408,8 @@ def cmd_import(
     zip_path: str,
     project_id: str = typer.Option(None, "--id", help=tr("Sobreescribe el id del manifest (por si ya existe).",
                                                           "Override the manifest id (in case it already exists).")),
-    repo_path: str = typer.Option(None, "--repo-path", help=tr("Sobreescribe repo_path (útil si cambió de máquina).",
-                                                                "Override repo_path (useful if you changed machines).")),
+    repo_path: str = typer.Option(None, "--repo-path", help=tr("Carpeta del repositorio en este equipo (obligatoria si no se agregó por URL).",
+                                                                "Repository folder on this machine (required unless it was added by URL).")),
 ):
     with console.status(tr("Importando...", "Importing...")):
         result = _run_safely(lambda: portability.import_project(Path(zip_path), project_id=project_id, repo_path=repo_path))

@@ -20,13 +20,33 @@ Todo se hace desde una consola; no hace falta Docker.
 
 Un solo script hace toda la preparación: entorno virtual, dependencias, `config/config.yaml` (copiado del ejemplo), interfaz web (si hay Node) y los dos modelos de Ollama (si hay Ollama).
 
+**Windows (PowerShell):**
+
+```powershell
+git clone https://github.com/gsufan/beacon.git
+cd beacon
+python tools/install.py
+.\beacon
+```
+
+```powershell
+beacon doctor
+```
+
+**macOS y Linux:**
+
 ```bash
 git clone https://github.com/gsufan/beacon.git
 cd beacon
-python tools/install.py    # Python 3.10-3.12; por ejemplo py -3.11 (Windows) o python3.11 (Linux/macOS)
-.\beacon                   # abre una consola con el entorno activo (Linux/macOS: ./beacon)
+python3 tools/install.py
+./beacon
+```
+
+```bash
 beacon doctor
 ```
+
+El instalador prepara el entorno, las dependencias, la interfaz web y los modelos. El lanzador abre una consola con el entorno activo: ejecuta ahí el último comando. Si tu Python predeterminado no es 3.10, 3.11 o 3.12, ejecuta el instalador con una de esas versiones (por ejemplo, `py -3.11` en Windows o `python3.11` en macOS y Linux).
 
 El lanzador (`beacon.cmd` en Windows, `beacon` en Linux/macOS) está en la raíz del proyecto. Sin argumentos abre una consola con el entorno virtual ya activo, para usar `beacon ...` directamente; con argumentos ejecuta ese comando (por ejemplo `.\beacon doctor`). Nunca hace falta activar el entorno a mano.
 
@@ -90,7 +110,7 @@ Notas para Windows:
 
 ## Pasos (Linux / macOS)
 
-> **Estado por plataforma.** Probado a mano en Windows 11 y en un Debian 13 limpio. En macOS (Apple Silicon) la integración continua ejecuta en cada cambio las pruebas del backend, las pruebas y la compilación de la interfaz, el instalador y el lanzador; **no** se ha probado a mano en un Mac, y los modelos no se pueden ejercitar allí (el CI no tiene GPU). Si lo prueba en un Mac, se agradece el reporte.
+> **Estado por plataforma.** Probado a mano en Windows 11 y en un Debian 13 limpio. En macOS (Apple Silicon) la integración continua ejecuta en cada cambio las pruebas del backend, las pruebas y la compilación de la interfaz, el instalador y el lanzador; los modelos no se pueden ejecutar allí (el CI no tiene GPU). Además, una persona externa lo instaló en un Mac con chip M4 y 24 GB de memoria, importó un proyecto ya indexado, lo consultó con los modelos locales y lo sincronizó. En ese equipo no se evaluaron Docker, Beacon Hub ni la edición comercial.
 
 ```bash
 git clone https://github.com/gsufan/beacon.git && cd beacon

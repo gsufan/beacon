@@ -76,13 +76,33 @@ Más detalles (GPU en Windows, rutas locales, healthcheck) en [docs/es/docker.md
 
 Si te invitaron a probar Beacon para el estudio de evaluación, necesitas Python 3.10, 3.11 o 3.12 (el 3.13 o superior todavía no funciona), Git, Node 20+ y [Ollama](https://ollama.com) con los modelos instalados. Si tu sistema solo tiene Python 3.13 o superior (por ejemplo Debian 13), la [instalación manual](docs/es/instalacion-manual.md) explica cómo resolverlo con un comando usando `uv`.
 
+**Windows (PowerShell):**
+
+```powershell
+git clone https://github.com/gsufan/beacon.git
+cd beacon
+python tools/install.py
+.\beacon
+```
+
+```powershell
+beacon study
+```
+
+**macOS y Linux:**
+
 ```bash
 git clone https://github.com/gsufan/beacon.git
 cd beacon
-python tools/install.py    # entorno, dependencias, interfaz web y modelos (Linux/macOS: python3)
-.\beacon                   # abre una consola con el entorno activo (Linux/macOS: ./beacon)
+python3 tools/install.py
+./beacon
+```
+
+```bash
 beacon study
 ```
+
+El instalador prepara el entorno, las dependencias, la interfaz web y los modelos. El lanzador abre una consola con el entorno activo: ejecuta ahí el último comando.
 
 El asistente se abre en el navegador y te guía: aceptas la participación, eliges (o no) compartir los datos de tu equipo, pegas la dirección de un repositorio público, haces al menos 3 preguntas valorando cada respuesta y revisas el resultado. Al terminar, `beacon-estudio-resultados-<id>.json` queda en la carpeta del proyecto (sin código, rutas ni tu nombre); envíalo con el botón «Enviar mis resultados» (si está disponible) o por el canal de la invitación. Detalle en [docs/es/estudio.md](docs/es/estudio.md).
 
@@ -90,7 +110,7 @@ El asistente se abre en el navegador y te guía: aceptas la participación, elig
 
 | Documento | Contenido |
 |---|---|
-| [Instalación manual](docs/es/instalacion-manual.md) | Sin Docker, en Windows y Linux/macOS (macOS verificado solo en el CI); cómo compartirlo con un equipo |
+| [Instalación manual](docs/es/instalacion-manual.md) | Sin Docker, en Windows y Linux/macOS (en macOS, pruebas automáticas y una sesión en un Mac con chip M4); cómo compartirlo con un equipo |
 | [Modo equipo](docs/es/modo-equipo.md) | Beacon Hub: cuentas, roles por proyecto, licencia y prueba, instalaciones, auditoría, GitHub, Jira y Slack, sitio y portal de clientes |
 | [Uso](docs/es/uso.md) | CLI, interfaz web, sincronización automática, exportar e importar proyectos |
 | [Docker](docs/es/docker.md) | Detalles y casos particulares del despliegue con contenedores |

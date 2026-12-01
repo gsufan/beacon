@@ -12,13 +12,33 @@ Requirements: Python 3.10, 3.11 or 3.12 (3.13 or later does not work yet), Git, 
 [Ollama](https://ollama.com) with the models Beacon uses (`ollama pull llama3:8b` and
 `ollama pull qwen3-embedding:0.6b`). A GPU speeds up the answers a lot, but it is not required.
 
+**Windows (PowerShell):**
+
+```powershell
+git clone https://github.com/gsufan/beacon.git
+cd beacon
+python tools/install.py
+.\beacon
+```
+
+```powershell
+beacon study
+```
+
+**macOS and Linux:**
+
 ```bash
 git clone https://github.com/gsufan/beacon.git
 cd beacon
-python tools/install.py    # environment, dependencies, web interface and Ollama models (Linux/macOS: python3)
-.\beacon                   # opens a console with the environment active (Linux/macOS: ./beacon)
+python3 tools/install.py
+./beacon
+```
+
+```bash
 beacon study
 ```
+
+The installer sets up the environment, the dependencies, the web interface and the models. The launcher opens a console with the environment active: run the last command there.
 
 If Python 3.13 or later is your default, run the installer with a supported version (for example `py -3.11 tools/install.py`; on Linux with none, `uv run --no-project --python 3.12 tools/install.py`, see the [manual installation](manual-installation.md)).
 

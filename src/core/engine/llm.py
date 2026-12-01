@@ -65,6 +65,6 @@ def chat(backend: Backend, model: str, system: str, user: str, num_ctx: int = DE
         logger.warning("La respuesta llenó la ventana de contexto (%d tokens): puede haber quedado incompleta.",
                        num_ctx)
     truncated = bool(answer_tokens) and answer_tokens >= max_tokens
-    if truncated:
+    if truncated and max_tokens > 1:  # one-token calls only check or load the model
         logger.warning("La respuesta llegó al tope de %d tokens y se cortó (¿bucle de repetición?).", max_tokens)
     return ChatResult(raw.content, prompt_tokens, answer_tokens, truncated)

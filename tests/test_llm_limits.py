@@ -56,6 +56,17 @@ def test_an_answer_that_hits_the_cap_is_marked_as_cut():
     assert result.content == "ab" and result.truncated and (result.prompt_tokens, result.answer_tokens) == (10, 50)
 
 
+def test_one_token_checks_do_not_warn_about_a_cut_answer(caplog):
+    cut = {"message": {"content": "x"}, "prompt_eval_count": 5, "eval_count": 1}
+    backend = OllamaBackend(SimpleNamespace(chat=lambda **kwargs: cut))
+    llm.chat(backend, "m", "", "ok", max_tokens=1)
+    assert not caplog.records
+
+    cut["eval_count"] = 50
+    llm.chat(backend, "m", "", "ok", max_tokens=50)
+    assert "tope de 50 tokens" in caplog.text
+
+
 def test_streaming_returns_the_full_text_and_counts():
     result = llm.chat(OllamaBackend(_Client(_Stream(["hola ", "mundo"]))), "m", "s", "u", should_stop=lambda: False)
     assert result.content == "hola mundo" and not result.truncated and result.answer_tokens == 5

@@ -28,7 +28,7 @@ beacon ask <project_id> "question"   # queries the RAG from the terminal
 beacon review [<project_id>]         # reviews the local changes before opening a pull request
 beacon mcp [--project <project_id>]  # MCP server for the editor or a coding agent (see below)
 beacon export <project_id>           # packs the index + docs into a portable .zip
-beacon import <file.zip>             # registers a project from an exported .zip
+beacon import <file.zip> --repo-path <path>   # registers a project from an exported .zip
 beacon serve                         # starts the API + UI at http://127.0.0.1:8000
 ```
 
@@ -178,9 +178,9 @@ To take an already indexed project to another machine (useful for a demo or a de
 beacon export <project_id> --output my-project.beacon.zip
 
 # on the other machine:
-beacon import my-project.beacon.zip
-# or with another id/path if the machine changed:
-beacon import my-project.beacon.zip --id other-id --repo-path /new/path/to/repo
+beacon import my-project.beacon.zip --repo-path /path/to/repo
+# with another id, if it already exists:
+beacon import my-project.beacon.zip --id other-id --repo-path /path/to/repo
 ```
 
-The `.zip` includes the ChromaDB index and the generated documentation — queries (`ask`/`query`) work immediately after importing. Incremental `sync`/`docs` will need `repo_path` to point to a real clone of the repo on the destination machine.
+The `.zip` includes the ChromaDB index and the generated documentation — queries (`ask`/`query`) work immediately after importing. The file does not store the source machine's folder, so `--repo-path` is required for local projects; `sync` and `docs` need it to be a real clone of the repository. Projects added by URL do not need it: Beacon uses its own folder and, if the clone is missing, downloads it on the next `sync`.

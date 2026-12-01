@@ -59,6 +59,7 @@ def test_export_then_import_round_trip(monkeypatch, tmp_path):
     with zipfile.ZipFile(output_zip) as zf:
         manifest = json.loads(zf.read("manifest.json"))
         assert manifest["id"] == entry.id
+        assert "repo_path" not in manifest and entry.repo_path not in json.dumps(manifest)
         assert "data/chroma_db/fake_index_file.bin" in zf.namelist()
 
     new_data_root = tmp_path / "data-imported"
@@ -74,9 +75,10 @@ def test_export_then_import_round_trip(monkeypatch, tmp_path):
 
     monkeypatch.setattr(portability, "add_project", fake_add_project)
 
-    result = runner.invoke(cli_module.app, ["import", str(output_zip)])
+    repo = tmp_path / "my-clone"
+    result = runner.invoke(cli_module.app, ["import", str(output_zip), "--repo-path", str(repo)])
     assert result.exit_code == 0, result.output
-    assert added["entry"].id == entry.id
+    assert added["entry"].id == entry.id and added["entry"].repo_path == str(repo.resolve())
     assert (new_data_root / entry.id / "chroma_db" / "fake_index_file.bin").read_text() == "contenido de prueba"
     assert (new_data_root / entry.id / "docs" / "a.py.md").exists()
 
@@ -95,9 +97,42 @@ def test_import_rejects_zip_slip(monkeypatch, tmp_path):
     monkeypatch.setattr(portability, "DATA_ROOT", new_data_root)
     monkeypatch.setattr(portability, "add_project", lambda entry_obj: entry_obj)
 
-    runner.invoke(cli_module.app, ["import", str(evil_zip)])
+    result = runner.invoke(cli_module.app, ["import", str(evil_zip), "--repo-path", str(tmp_path)])
 
+    assert result.exit_code == 0, result.output
     assert not (tmp_path / "escaped.txt").exists()
+
+
+def _archive(path, **manifest):
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr("manifest.json", json.dumps({"id": "shared", "name": "Shared", **manifest}))
+        zf.writestr("data/docs/a.md", "# a")
+    return path
+
+
+def test_import_of_a_local_project_needs_the_path_and_ignores_the_one_in_the_archive(monkeypatch, tmp_path):
+    other_folder = tmp_path / "exists"
+    other_folder.mkdir()
+    archive = _archive(tmp_path / "old.zip", repo_path=str(other_folder), source_type="local")
+    monkeypatch.setattr(portability, "load_config", lambda: AppConfig(ai_provider=FAKE_AI_CONFIG, projects=[]))
+    monkeypatch.setattr(portability, "DATA_ROOT", tmp_path / "data")
+    added = []
+    monkeypatch.setattr(portability, "add_project", lambda e: added.append(e) or e)
+
+    result = runner.invoke(cli_module.app, ["import", str(archive)])
+    assert result.exit_code == 1 and "--repo-path" in result.output
+    assert not added and not (tmp_path / "data").exists()
+
+
+def test_import_of_a_url_project_uses_its_own_clone_folder(monkeypatch, tmp_path):
+    archive = _archive(tmp_path / "url.zip", repo_path="C:/someone/else", source_type="git",
+                       repo_url="https://github.com/a/b.git")
+    monkeypatch.setattr(portability, "load_config", lambda: AppConfig(ai_provider=FAKE_AI_CONFIG, projects=[]))
+    monkeypatch.setattr(portability, "add_project", lambda e: e)
+
+    entry = portability.import_project(archive, project_id="mine", data_root=tmp_path / "data").entry
+    assert entry.repo_path == str(tmp_path / "data" / "mine" / "repo")
+    assert entry.repo_url == "https://github.com/a/b.git"
 
 
 def test_import_of_registered_id_touches_nothing(monkeypatch, tmp_path):
