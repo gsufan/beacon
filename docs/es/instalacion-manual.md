@@ -6,7 +6,7 @@ Todo se hace desde una consola; no hace falta Docker.
 
 ## Requisitos
 
-- **Python 3.10, 3.11 o 3.12** (recomendado 3.11, que es la versión que usan
+- **Python 3.10, 3.11 o 3.12**; en Windows, 3.10 o 3.11 (recomendado 3.11, que es la versión que usan
   Docker y la CI). Python 3.13 o superior **no funciona todavía**: la
   dependencia `tree-sitter-languages` no publica paquetes para esas versiones y
   `pip install` falla con *"No matching distribution found"*. En Windows puedes

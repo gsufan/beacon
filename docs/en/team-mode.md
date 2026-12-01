@@ -9,9 +9,11 @@ Beacon has two parts:
 | What it does | Accounts, organization, Scrum roles per project, license and free trial, installations, audit trail, GitHub, Jira and Slack, public site and customer portal | Indexes the code, answers questions with sources and generates the documentation with local models |
 | What it stores | Metadata only: people, roles, project names, audit events and the organization's GitHub, Jira and Slack tokens | The code, the index and the documentation |
 
-The code and the questions never travel to the Hub. Beacon Local verifies the session and the license with the Hub's
-public key on every request, without calling it. Without a Hub configured, Beacon works on its own (standalone mode),
-as before.
+The code is analyzed and the questions are answered in Beacon Local. Besides the metadata, only the text that a person
+shares in Slack or in an issue goes through the Hub, and it could include parts of the code. In addition, an editor
+connected through MCP receives the answers and the references to the code, and can send them to its own model. Beacon
+Local verifies the session and the license with the Hub's public key on every request, without calling it. Without a
+Hub configured, Beacon works on its own (standalone mode), as before.
 
 ## Roles
 
