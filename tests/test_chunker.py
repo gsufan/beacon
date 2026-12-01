@@ -360,3 +360,38 @@ def test_chunk_source_never_repeats_chunk_ids_for_same_line_getter_and_setter():
     ids = [c.chunk_id() for c in chunks]
     assert ids, "debe haber al menos un chunk"
     assert len(ids) == len(set(ids))
+
+
+@pytest.mark.parametrize("path,source,expected", [
+    ("a.py", "def build(a):\n    return a\n", {"build"}),
+    ("a.js", "function build(a) {\n  return a;\n}\n", {"build"}),
+    ("a.jsx", "function Button() {\n  return <b>x</b>;\n}\n", {"Button"}),
+    ("a.ts", "class Maker {\n  build(a: number): Box {\n    return null;\n  }\n}\ninterface Box {\n  side: number;\n}\n",
+     {"Maker", "build", "Box"}),
+    ("a.tsx", "const Button = () => {\n  return <b>x</b>;\n};\n", {"Button"}),
+    ("A.java", "class Maker {\n  Box build(int a) {\n    return null;\n  }\n}\n", {"Maker", "build"}),
+    ("a.go", "package a\n\nfunc (m *Maker) Build() *Box {\n\treturn nil\n}\n\ntype Box struct {\n\tSide int\n}\n", {"Build", "Box"}),
+    ("A.cs", "class Maker {\n  Task Build(int a) {\n    return null;\n  }\n}\n", {"Maker", "Build"}),
+    ("a.c", "Box *build(int a) {\n  return 0;\n}\nBox copy_box(Box b) {\n  return b;\n}\n", {"build", "copy_box"}),
+    ("a.h", "struct Box {\n  int side;\n};\n", {"Box"}),
+    ("a.cpp", "class Box {\n  int side() {\n    return 1;\n  }\n};\nint Box::area() {\n  return 1;\n}\nBox& ref() {\n  return b;\n}\n",
+     {"Box", "side", "area", "ref"}),
+    ("a.cc", "std::string label() {\n  return \"\";\n}\n", {"label"}),
+    ("a.hpp", "struct Box {\n  int side;\n};\n", {"Box"}),
+    ("a.rs", "impl Shape for Box {\n  fn area(&self) -> i32 {\n    1\n  }\n}\nfn build() -> Box {\n  Box {}\n}\n", {"Box", "area", "build"}),
+    ("a.php", "<?php\nclass Maker extends Base {\n  public function build(int $a): Box {\n    return null;\n  }\n}\n"
+              "function copy_box(): Box {\n  return null;\n}\n", {"Maker", "build", "copy_box"}),
+])
+def test_every_indexed_extension_names_its_chunks_and_not_their_return_type(path, source, expected):
+    names = {c.name for c in chunk_source(path, source) if c.name != "module_level"}
+    assert names == expected
+
+
+def test_the_naming_test_covers_every_indexed_extension():
+    from core.engine.chunker import EXTENSION_TO_LANGUAGE
+    from core.engine.git_watcher import INDEXABLE_EXTENSIONS
+
+    mark = next(m for m in test_every_indexed_extension_names_its_chunks_and_not_their_return_type.pytestmark
+                if m.name == "parametrize")
+    tested = {"." + case[0].rsplit(".", 1)[1] for case in mark.args[1]}
+    assert tested == set(EXTENSION_TO_LANGUAGE) == INDEXABLE_EXTENSIONS

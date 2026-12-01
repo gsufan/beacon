@@ -114,9 +114,12 @@ What each measurement showed:
 
 As a control, the set `eval/answers-microservices-demo.yaml` was written after
 these adjustments and was not used for any of them. There the results are
-lower: content 80%, citation 60%, both 60%, no undue refusals and 100% correct
-refusals (with the current configuration). The answers get the main point
-right but are short and often do not cite the file; this is a limit of the
+lower: content 70%, citation 70%, both 50%, no undue refusals and 100% correct
+refusals (November 30, 2026; three identical runs). Before the names of 13 C#
+and Java chunks were fixed, the first run gave content 90%, citation 60% and
+both 60%, and the next three gave 80%, 60% and 50%. Retrieval did not change.
+There are 10 answerable questions, so each one is worth 10 points. Answers often
+miss the file citation or some of the expected facts; this is a limit of the
 8B-parameter model that is worth knowing (the interface still shows the
 sources of each answer). An answer takes about 5 seconds with an 8 GB GPU.
 

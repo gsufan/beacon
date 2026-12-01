@@ -13,6 +13,8 @@ export interface Org {
   plan_label: string;
   seats: number;
   seats_used: number;
+  free_users: number;
+  monthly_total: number;
   period_end: number;
   days_left: number;
   expired: boolean;
@@ -21,6 +23,13 @@ export interface Org {
   jira_site: string | null;
   slack_connected: boolean;
 }
+
+// Roles that are free: answers without code and no code tools (the server enforces it).
+export const isCollaborator = (role: string | null) => role === "support" || role === "product" || role === "observer";
+
+// Graduated price: each paid user costs the price of their band, the same as in the Hub.
+export const monthlyTotal = (plans: Plan[], seats: number) =>
+  plans.reduce((sum, p) => sum + Math.max(0, Math.min(seats, p.seats) - p.min_users + 1) * p.price_per_user, 0);
 
 export interface Plan {
   id: string;
@@ -38,6 +47,7 @@ export interface TeamUser {
   github_login: string | null;
   jira_user?: string | null;
   active: number;
+  paid?: boolean;
 }
 
 export interface Member {
@@ -365,7 +375,7 @@ export const hub = {
 
   org: () => request<Org>("/hub/org"),
   plans: () => request<{ plans: Plan[]; trial_days: number }>("/hub/plans"),
-  choosePlan: (plan: string) => request<StoredSession>("/hub/org/plan", { method: "POST", ...json({ plan }) }),
+  choosePlan: (seats: number) => request<StoredSession>("/hub/org/plan", { method: "POST", ...json({ seats }) }),
   setGitHubToken: (token: string) => request<{ github_connected: boolean }>("/hub/org/github", { method: "PUT", ...json({ token }) }),
   setJira: (site: string, email: string, token: string) =>
     request<{ jira_connected: boolean }>("/hub/org/jira", { method: "PUT", ...json({ site, email, token }) }),

@@ -99,20 +99,47 @@ def detect_language(file_path: str) -> Optional[str]:
 
 
 def _extract_name(node, source_bytes: bytes) -> Optional[str]:
-    """Finds the identifier node that names the chunk: in the direct children first, then one level
-    deeper (needed in Go: type_declaration -> type_spec -> type_identifier).
+    """Name of a chunk, from the grammar's own fields. The first identifier found is only a fallback (Go's
+    type_declaration): in typed languages it can be the return type instead of the name.
     """
-    identifier_types = ("identifier", "type_identifier", "property_identifier", "field_identifier")
+    def text(n) -> str:
+        return source_bytes[n.start_byte:n.end_byte].decode("utf-8", errors="ignore")
 
+    name = node.child_by_field_name("name")
+    if name is not None:
+        return text(name)
+
+    if node.type == "impl_item":  # Rust: the type being implemented, not the trait
+        target = node.child_by_field_name("type")
+        inner = target.child_by_field_name("type") if target is not None and target.type == "generic_type" else None
+        return text(inner or target) if target is not None else None
+
+    declarator = node.child_by_field_name("declarator")
+    if declarator is not None:  # C and C++: the name is inside pointers, references and parameters
+        return _declarator_name(declarator, text)
+
+    identifier_types = ("identifier", "type_identifier", "property_identifier", "field_identifier")
     for child in node.children:
         if child.type in identifier_types:
-            return source_bytes[child.start_byte:child.end_byte].decode("utf-8", errors="ignore")
-
+            return text(child)
     for child in node.children:
         for grandchild in child.children:
             if grandchild.type in identifier_types:
-                return source_bytes[grandchild.start_byte:grandchild.end_byte].decode("utf-8", errors="ignore")
+                return text(grandchild)
+    return None
 
+
+def _declarator_name(node, text) -> Optional[str]:
+    while node is not None:
+        if node.type == "qualified_identifier":  # Box::area -> area
+            node = node.child_by_field_name("name")
+            continue
+        inner = node.child_by_field_name("declarator")
+        if inner is None and node.type in ("reference_declarator", "parenthesized_declarator"):
+            inner = next((c for c in node.children if c.is_named), None)
+        if inner is None:
+            return text(node)
+        node = inner
     return None
 
 

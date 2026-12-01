@@ -132,7 +132,7 @@
   .compare-wrap { margin-top: 30px; border: 0; text-align: center; }
   .compare-wrap > summary { display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px; border: 1px solid var(--line); border-radius: 10px; font-size: 15px; background: var(--bg); }
   .compare-wrap > summary::after { position: static; font-size: 20px; line-height: 1; }
-  .compare-scroll { overflow-x: auto; margin-top: 16px; text-align: left; }
+  .compare-scroll { position: relative; overflow-x: auto; margin-top: 16px; text-align: left; }
   table.compare { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 15px; background: var(--bg); }
   .compare th, .compare td { padding: 11px 14px; border-bottom: 1px solid var(--line); text-align: center; }
   .compare th:first-child, .compare td:first-child { text-align: left; }
@@ -144,7 +144,7 @@
 
   /* downloads */
   .dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-  .dl .card { display: flex; flex-direction: column; gap: 10px; }
+  .dl .card { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
   .dl .card .btn { align-self: flex-start; margin-top: auto; }
   .tag { display: inline-block; align-self: flex-start; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--chip); color: var(--a); }
   pre { position: relative; background: var(--code); color: #efecfa; padding: 14px 16px; border-radius: 10px; overflow-x: auto; font-size: 13px; margin: 0; }
@@ -189,6 +189,7 @@
     .hero .grid, .feature, .feature.rev, .parts { grid-template-columns: 1fr; }
     .feature.rev .txt { order: 0; }
     .cards, .steps, .dl, .plans { grid-template-columns: 1fr; }
+    pre { padding-top: 42px; }
     .proof { grid-template-columns: 1fr 1fr; }
     .menu-btn { display: inline-flex; align-items: center; justify-content: center; }
     nav.links { display: none; position: absolute; top: 62px; left: 0; right: 0; flex-direction: column; gap: 0; background: var(--surface); border-bottom: 1px solid var(--line); padding: 6px 20px 14px; }
@@ -231,18 +232,18 @@
         <span class="eyebrow">Centro de apoyo al desarrollador</span>
         <h1>Entiende tu código <em>sin enviarlo a terceros</em></h1>
         <p class="lead">Pregúntale a tu repositorio y recibe respuestas que citan el archivo y las líneas. Beacon documenta el código, te dice por
-        dónde empezar cada tarea y qué probar después de un cambio. Todo corre en tu propio servidor.</p>
+        dónde empezar cada tarea y qué probar después de un cambio. Los modelos y el índice de tu código quedan en tu servidor.</p>
         <div class="cta">
           <button class="btn primary" data-plan="trial">Empezar la prueba de 30 días</button>
           <a class="btn line" href="#como-funciona">Ver cómo funciona</a>
         </div>
-        <p class="note">Sin medio de pago · todas las funciones · hasta 5 usuarios</p>
+        <p class="note">Sin medio de pago · todas las funciones · hasta 5 cupos · colaboradores sin costo</p>
       </div>
       <img class="shot" src="img/chat.jpg" width="1440" height="900" alt="Chat de Beacon: una respuesta con las fuentes citadas debajo">
     </div>
     <div class="proof">
       <div><b>Archivo y líneas</b><span>en cada respuesta, para verificarla</span></div>
-      <div><b>0 líneas de código</b><span>salen de tu organización</span></div>
+      <div><b>Modelos locales</b><span>analizan tu código en tu servidor, sin una IA externa</span></div>
       <div><b>10 lenguajes</b><span>Python, JavaScript, TypeScript, Java, Go, C#, C, C++, Rust y PHP</span></div>
       <div><b>~5 s</b><span>por respuesta con una GPU de 8 GB</span></div>
     </div>
@@ -304,8 +305,8 @@
         <ul><li>Cuentas, organización y roles por proyecto</li><li>Licencia, instalaciones y auditoría</li><li>Conexión con GitHub, Jira y Slack</li></ul>
       </div>
     </div>
-    <p class="flow"><b>Lo que viaja al Hub:</b> personas, roles, la licencia y un registro de quién hizo qué, sin el texto de las preguntas.
-    <b>Lo que nunca viaja:</b> el código, el índice, las preguntas y las respuestas.</p>
+    <p class="flow"><b>Lo que viaja al Hub:</b> personas, roles, la licencia, los datos de tus integraciones (como las issues) y un registro de quién hizo qué, sin el texto de las preguntas.
+    <b>Lo que se queda en tu servidor:</b> el repositorio, el índice y las preguntas. Una respuesta solo pasa por el Hub si alguien confirma que quiere compartirla en Slack o comentarla en una issue.</p>
 
     <div class="steps">
       <div class="step"><h4>Empieza la prueba o contrata</h4><p>Eliges un plan en esta página y recibes el acceso a la imagen de Beacon Local.</p><span class="who">Administrador</span></div>
@@ -322,20 +323,20 @@
   <div class="wrap">
     <div class="center">
       <h2>Planes según el tamaño de tu equipo</h2>
-      <p class="sub">Todos los planes tienen todas las funciones. Mientras más personas lo usan, menos pagas por cada una.</p>
+      <p class="sub">Todos los planes tienen todas las funciones. Pagas por quienes trabajan con código; Soporte, Producto y Observador no tienen costo.</p>
     </div>
     <div class="trial">
-      <p><b>Todos los planes parten con 30 días gratis.</b> Todas las funciones, hasta 5 usuarios y sin medio de pago.</p>
+      <p><b>Todos los planes parten con 30 días gratis.</b> Todas las funciones, hasta 5 personas que trabajan con código, colaboradores sin costo y sin medio de pago.</p>
       <button class="btn primary small" data-plan="trial">Empezar la prueba</button>
     </div>
     <div class="calc">
-      <div class="calc-top"><label for="seats">¿Cuántas personas usarían Beacon?</label>
+      <div class="calc-top"><label for="seats">¿Cuántas personas trabajan con código?</label>
         <output id="seats-out" for="seats" aria-live="polite"></output></div>
       <input type="range" id="seats" min="1" max="80" value="8">
       <div class="bands" aria-hidden="true">
-        <div data-band="equipo"><b>1 a 9</b>Equipo</div>
-        <div data-band="crecimiento"><b>10 a 39</b>Crecimiento</div>
-        <div data-band="empresa"><b>40 o más</b>Empresa</div>
+        <div data-band="equipo"><b>1 a 10</b>Equipo</div>
+        <div data-band="crecimiento"><b>11 a 40</b>Crecimiento</div>
+        <div data-band="empresa"><b>41 o más</b>Empresa</div>
       </div>
     </div>
     <div class="plans" id="plans"></div>
@@ -349,8 +350,8 @@
         </table>
       </div>
     </details>
-    <p class="fine">Valores referenciales en pesos chilenos, más IVA, por usuario activo al mes. Incluyen actualizaciones, soporte y Beacon Hub;
-    el hardware del servidor corre por cuenta de la organización. Más de 200 usuarios o requisitos propios, como el inicio de sesión con el
+    <p class="fine">Valores referenciales en pesos chilenos, más IVA. Cada cupo paga el precio de su tramo: los primeros 10, $15.000; del 11 al 40, $12.000, y desde el 41, $9.000 al mes. Así, el total nunca baja al sumar personas. Incluyen actualizaciones, soporte y Beacon Hub;
+    el hardware del servidor corre por cuenta de la organización. Más de 200 cupos o requisitos propios, como el inicio de sesión con el
     directorio de la empresa, se cotizan aparte.</p>
   </div>
 </section>
@@ -380,15 +381,16 @@ docker compose -f docker-compose.yml \
   <div class="wrap">
     <h2 class="center">Preguntas frecuentes</h2>
     <div class="faq">
-      <details open><summary>¿Mi código sale de la empresa?</summary><p>No. El código, el índice y las preguntas quedan en Beacon Local, en tu servidor. Al Hub solo van personas, roles, la licencia y un registro de acciones sin texto.</p></details>
+      <details open><summary>¿Mi código sale de la empresa?</summary><p>Beacon no envía tu repositorio a una IA externa ni al Hub: el código, el índice y las preguntas quedan en Beacon Local, en tu servidor. El Hub administra las personas, los roles, la licencia, las integraciones y un registro de acciones sin el texto de las preguntas. Si alguien confirma que quiere compartir una respuesta en Slack o comentarla en una issue, por el Hub pasan el texto y los nombres de los archivos citados. Beacon no adjunta los fragmentos de código, pero conviene revisar el texto antes de compartirlo. Si conectas un editor, revisa también qué modelo usa.</p></details>
       <details><summary>¿Qué lenguajes entiende Beacon?</summary><p>Diez, divididos por su estructura (cada función, clase o método es un fragmento): Python, JavaScript (.js y .jsx), TypeScript (.ts y .tsx), Java, Go, C#, C (.c y .h), C++ (.cpp, .cc y .hpp), Rust y PHP. Los archivos de otros lenguajes, como Kotlin, Ruby, Swift o SQL, no se indexan. Tampoco el código generado (por ejemplo, de protobuf) ni las carpetas de dependencias, como node_modules o vendor.</p></details>
       <details><summary>¿Qué hardware necesito?</summary><p>Un servidor con una GPU de 8 GB de memoria de video atiende a un equipo: unos 5 segundos por respuesta y hasta 8 consultas al mismo tiempo. Sin GPU funciona, pero bastante más lento.</p></details>
       <details><summary>¿Las respuestas son siempre correctas?</summary><p>No. El modelo local puede equivocarse. Por eso cada respuesta cita sus fuentes para que la verifiques, y el líder técnico puede firmar las correctas.</p></details>
-      <details><summary>¿Funciona con Jira y Slack?</summary><p>Sí. El backlog puede venir de GitHub o de Jira Cloud, y Beacon avisa en un canal de Slack y permite compartir respuestas ahí.</p></details>
-      <details><summary>¿Lo puedo usar desde mi editor?</summary><p>Sí. Beacon se conecta al chat de VS Code, Claude Code u otro cliente compatible con MCP.</p></details>
+      <details><summary>¿Funciona con Jira y Slack?</summary><p>Sí. El backlog puede venir de GitHub o de Jira Cloud, y Beacon avisa en un canal de Slack y permite compartir ahí orientaciones de tareas y resúmenes del equipo, a pedido de una persona.</p></details>
+      <details><summary>¿Lo puedo usar desde mi editor?</summary><p>Sí. Beacon se conecta al chat de VS Code, Claude Code u otro cliente compatible con MCP. El editor recibe las respuestas y las referencias al código; si su modelo está en la nube, puede enviarlas a su proveedor.</p></details>
       <details><summary>¿Qué pasa si dejo de pagar?</summary><p>La licencia vence sola y Beacon Local deja de responder hasta renovarla. Si se revoca una instalación, borra lo que guarda en su siguiente contacto con el Hub.</p></details>
-      <details><summary>¿Puedo cambiar de plan?</summary><p>Sí. El plan depende del número de usuarios activos: si el equipo pasa de 9 personas, cambias a Crecimiento, y desde 40, a Empresa, con un precio por usuario menor. El cambio se hace desde la página Equipo de Beacon.</p></details>
-      <details><summary>¿Qué cuenta como usuario?</summary><p>Cada persona con una cuenta activa en la organización, sea cual sea su rol. Si desactivas a alguien, deja de contar desde ese momento.</p></details>
+      <details><summary>¿Puedo cambiar de plan?</summary><p>Sí. Eliges cuántos cupos pagados necesitas y Beacon asigna el plan: hasta 10, Equipo; de 11 a 40, Crecimiento, y de 41 a 200, Empresa. Puedes cambiar los cupos en la página Equipo de Beacon o en el portal de clientes; para reducirlos, no pueden ser menos que los que están en uso.</p></details>
+      <details><summary>¿Cómo se calcula el total?</summary><p>Por tramos: cada uno de los primeros 10 cupos cuesta $15.000; del 11 al 40, $12.000, y desde el 41, $9.000 al mes, más IVA. Por ejemplo, 15 cupos cuestan 10 × $15.000 + 5 × $12.000 = $210.000.</p></details>
+      <details><summary>¿Quién ocupa un cupo pagado?</summary><p>Los administradores y quienes tienen, en al menos un proyecto, un rol que trabaja con código: Product Owner, Scrum Master, líder técnico, desarrollador, QA o seguridad. Quienes solo son Soporte, Producto u Observador no tienen costo: preguntan, reciben respuestas sin código y leen la documentación. Tampoco pagan las cuentas desactivadas ni las que aún no tienen un rol.</p></details>
     </div>
   </div>
 </section>
@@ -423,7 +425,7 @@ docker compose -f docker-compose.yml \
       <div class="field"><label for="f-name">Tu nombre</label><input id="f-name" required autocomplete="name" placeholder="Ej.: Camila Rojas"><div class="err" id="e-name"></div></div>
       <div class="field"><label for="f-email">Correo de trabajo</label><input id="f-email" type="email" required autocomplete="email" placeholder="nombre@empresa.cl"><div class="err" id="e-email"></div></div>
       <div class="field hub-only" hidden><label for="f-pass">Contraseña</label><input id="f-pass" type="password" autocomplete="new-password" minlength="8"><div class="hint">Mínimo 8 caracteres. Con ella entras al portal y a Beacon.</div><div class="err" id="e-pass"></div></div>
-      <div class="field" id="users-field"><label for="f-users">Número de usuarios</label><input id="f-users" type="number" min="1" max="500" inputmode="numeric"><div class="hint" id="h-users"></div></div>
+      <div class="field" id="users-field"><label for="f-users">Cupos pagados</label><input id="f-users" type="number" min="1" max="200" inputmode="numeric"><div class="hint" id="h-users"></div></div>
       <div class="summary" id="m-summary" aria-live="polite"></div>
       <p class="muted pages-only" style="margin-top:12px">Simulación académica: no se pide medio de pago y estos datos no se envían a ningún lugar.</p>
       <p class="muted hub-only" style="margin-top:12px" hidden>Demostración académica: se crea la organización en este Beacon Hub y entras a su portal. No se pide medio de pago; el cobro de los planes es simulado.</p>
@@ -438,16 +440,17 @@ docker compose -f docker-compose.yml \
 
 <script>
   const PLANS = [
-    { id: "equipo", name: "Equipo", min: 1, max: 9, price: 18000, for: "Para un equipo de desarrollo",
+    { id: "equipo", name: "Equipo", min: 1, max: 10, price: 15000, for: "Para un equipo de desarrollo",
       items: ["Soporte por correo en horario hábil", "Actualizaciones incluidas", "Instalación guiada con el manual"] },
-    { id: "crecimiento", name: "Crecimiento", min: 10, max: 39, price: 15000, badge: "Más elegido", for: "Para varios equipos o un área completa",
+    { id: "crecimiento", name: "Crecimiento", min: 11, max: 40, price: 12000, for: "Para varios equipos o un área completa",
       items: ["Soporte prioritario", "Acompañamiento en la instalación", "Revisión del hardware con tu equipo de TI"] },
-    { id: "empresa", name: "Empresa", min: 40, max: 500, price: 10000, for: "Para toda la organización",
+    { id: "empresa", name: "Empresa", min: 41, max: 200, price: 9000, for: "Para toda la organización",
       items: ["Soporte con tiempos de respuesta acordados", "Beacon Hub en tu propia infraestructura, si lo prefieres", "Asesoría para varias GPU o modelos mayores"] },
   ];
   const COMPARE = [
-    ["Usuarios", "1 a 9", "10 a 39", "40 o más"],
-    ["Precio por usuario al mes", "$18.000", "$15.000", "$10.000"],
+    ["Cupos pagados", "1 a 10", "11 a 40", "41 a 200"],
+    ["Precio mensual de cada cupo en ese tramo", "$15.000", "$12.000", "$9.000"],
+    ["Soporte, Producto y Observador", "Sin costo", "Sin costo", "Sin costo"],
     ["#Funciones"],
     ["Preguntas al código con archivo y líneas citados", 1, 1, 1],
     ["Documentación automática, verificada por el líder técnico", 1, 1, 1],
@@ -483,24 +486,25 @@ docker compose -f docker-compose.yml \
   const $ = (id) => document.getElementById(id);
   const clp = (n) => "$" + n.toLocaleString("es-CL");
   const planFor = (n) => PLANS.find((p) => n >= p.min && n <= p.max) || PLANS[PLANS.length - 1];
-  const range = (p) => (p.max >= 500 ? `${p.min} usuarios o más` : `De ${p.min} a ${p.max} usuarios`);
+  const range = (p) => `De ${p.min} a ${p.max} cupos`;
+  // Graduated price: each seat costs the price of its band, the same as in the Hub.
+  const monthlyTotal = (n) => PLANS.reduce((sum, p) => sum + Math.max(0, Math.min(n, p.max) - p.min + 1) * p.price, 0);
   const people = (n) => `${n} ${n === 1 ? "persona" : "personas"}`;
 
   // Plans, seat calculator and comparison
   function renderPlans() {
     const n = parseInt($("seats").value, 10);
     const current = planFor(n);
-    $("seats-out").innerHTML = `${n >= 80 ? "80 o más personas" : people(n)}: plan <span>${current.name}</span>, ${clp(n * current.price)} al mes`;
+    $("seats-out").innerHTML = `${n >= 80 ? "80 o más personas" : people(n)}: plan <span>${current.name}</span>, ${n >= 80 ? "desde " : ""}${clp(monthlyTotal(n))} al mes`;
     document.querySelectorAll("[data-band]").forEach((d) => d.classList.toggle("on", d.dataset.band === current.id));
     $("plans").innerHTML = PLANS.map((p) => {
       const match = p.id === current.id;
-      const save = Math.round((1 - p.price / PLANS[0].price) * 100);
       const example = match ? n : p.min;
       return `<div class="plan${match ? " match" : ""}">${p.badge ? `<span class="badge">${p.badge}</span>` : ""}
         <h3>${p.name}</h3><p class="for">${p.for}</p>
         <span class="seats-pill">${range(p)}</span>
-        <div class="price">${clp(p.price)} <small>por usuario al mes</small></div>
-        <div class="total">${match ? "Para" : "Desde"} ${people(example)}: <b>${clp(example * p.price)}</b> al mes${save > 0 ? `<span class="save">${save} % menos por usuario</span>` : ""}</div>
+        <div class="price">${clp(p.price)} <small>por cupo</small></div>
+        <div class="total">${match ? "Para" : "Desde"} ${people(example)}: <b>${clp(monthlyTotal(example))}</b> al mes en total</div>
         <p class="inc">Todas las funciones de Beacon, más:</p>
         <ul>${p.items.map((i) => `<li>${i}</li>`).join("")}</ul>
         <button class="btn ${match ? "primary" : "ghost"} block" data-plan="${p.id}">Contratar ${p.name}</button></div>`;
@@ -539,7 +543,7 @@ docker compose -f docker-compose.yml \
   let plan = "trial";
   let lastFocus = null;
 
-  function users() { return Math.min(500, Math.max(1, parseInt($("f-users").value || "1", 10))); }
+  function users() { return Math.min(200, Math.max(1, parseInt($("f-users").value || "1", 10))); }
 
   function refresh() {
     const until = new Date(Date.now() + 30 * 864e5).toLocaleDateString("es-CL");
@@ -547,7 +551,7 @@ docker compose -f docker-compose.yml \
       $("m-title").textContent = "Empezar la prueba gratuita";
       $("m-sub").textContent = "30 días con todas las funciones, sin medio de pago.";
       $("users-field").hidden = true;
-      $("m-summary").innerHTML = `<b>Prueba</b> · hasta ${TRIAL_MAX} usuarios · vigente hasta el <b>${until}</b> · total <b>$0</b>`;
+      $("m-summary").innerHTML = `<b>Prueba</b> · hasta ${TRIAL_MAX} cupos · vigente hasta el <b>${until}</b> · total <b>$0</b>`;
       $("m-confirm").textContent = "Empezar la prueba";
       return;
     }
@@ -556,10 +560,10 @@ docker compose -f docker-compose.yml \
     if (fit.id !== plan) plan = fit.id;  // the number of users decides the plan
     const p = PLANS.find((x) => x.id === plan);
     $("m-title").textContent = `Contratar el plan ${p.name}`;
-    $("m-sub").textContent = `${clp(p.price)} por usuario al mes · ${range(p)}.`;
+    $("m-sub").textContent = `${range(p)}. Cada cupo paga el precio de su tramo.`;
     $("users-field").hidden = false;
-    $("h-users").textContent = "El plan se ajusta solo al número de usuarios.";
-    $("m-summary").innerHTML = `<b>${p.name}</b> · ${n} × ${clp(p.price)} = <b>${clp(n * p.price)}</b> al mes, más IVA · se renueva cada 30 días`;
+    $("h-users").textContent = "Cuenta a administradores y a quienes trabajan con código. El plan se ajusta solo.";
+    $("m-summary").innerHTML = `<b>${p.name}</b> · ${n} ${n === 1 ? "cupo" : "cupos"}: <b>${clp(monthlyTotal(n))}</b> al mes, más IVA · se renueva cada 30 días`;
     $("m-confirm").textContent = "Confirmar (pago simulado)";
   }
 
@@ -618,7 +622,7 @@ docker compose -f docker-compose.yml \
     try {
       let session = await post("signup", { org_name: $("f-org").value.trim(), name: $("f-name").value.trim(),
         email: $("f-email").value.trim(), password: $("f-pass").value });
-      if (plan !== "trial") session = await post("org/plan", { plan }, session.session);
+      if (plan !== "trial") session = await post("org/plan", { seats: users() }, session.session);
       try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch {}
       location.href = "portal.html?bienvenida=1";
     } catch (err) {

@@ -10,7 +10,7 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from hub import roles as R  # noqa: E402
-from hub.app import Hub, create_app  # noqa: E402
+from hub.app import MAX_SEATS, Hub, create_app, monthly_total, plan_for  # noqa: E402
 from hub.github import GitHubClient, issue_refs, normalize_repo  # noqa: E402
 from hub.security import InvalidTokenError, hash_password, verify_password, verify_token  # noqa: E402
 
@@ -105,14 +105,36 @@ def test_a_tampered_session_is_rejected(client):
     assert client.get("/me", headers={"Authorization": f"Bearer {body}x.{sig}"}).status_code == 401
 
 
-def test_invitations_respect_the_seats_of_the_plan(client):
+def test_paid_seats_are_limited_and_collaborators_are_free(client):
     admin = _auth(_signup(client))
-    for i in range(4):
-        _invite(client, admin, f"dev{i}@acme.cl", f"Dev {i}")
-    code = client.post("/invitations", json={"email": "extra@acme.cl"}, headers=admin).json()["code"]
-    res = client.post("/invitations/accept", json={"code": code, "name": "Extra", "password": "secreta123"})
-    assert res.status_code == 402
+    client.post("/projects", json={"id": "api", "name": "API"}, headers=admin)
+    client.post("/projects", json={"id": "web", "name": "Web"}, headers=admin)
+    ids = [_invite(client, admin, f"p{i}@acme.cl", f"Persona {i}").json()["user"]["sub"] for i in range(8)]
+    put = lambda uid, role, project="api": client.put(f"/projects/{project}/members/{uid}", json={"role": role}, headers=admin)
+    usage = lambda: tuple(client.get("/org", headers=admin).json()[k] for k in ("seats_used", "free_users"))
+    assert usage() == (1, 8)  # people without a role are not billed
+    assert all(put(uid, role).status_code == 200 for uid, role in zip(ids, ["developer", "qa", "tech_lead", "product_owner"]))
+    assert usage() == (5, 4)  # the trial's five paid seats are taken (the administrator has one)
+    assert put(ids[4], "developer").status_code == 402
+    assert [put(uid, role).status_code for uid, role in zip(ids[4:7], ["support", "product", "observer"])] == [200] * 3
+    assert usage() == (5, 4)
+    assert put(ids[4], "developer", "web").status_code == 402  # one role with code is enough to need a seat
+    assert put(ids[0], "qa").status_code == 200  # someone who already has a seat may change role
+    assert client.patch(f"/users/{ids[7]}", json={"is_admin": True}, headers=admin).status_code == 402
+    assert {u["id"] for u in client.get("/users", headers=admin).json()["users"] if not u["paid"]} == set(ids[4:])
+    assert put(ids[0], "support").status_code == 200 and usage() == (4, 5)  # becoming a collaborator frees the seat
+    assert put(ids[4], "developer").status_code == 200
     assert client.post("/invitations/accept", json={"code": "inventado", "name": "Xi", "password": "secreta123"}).status_code == 404
+
+
+def test_a_reactivated_administrator_needs_a_seat(client):
+    admin = _auth(_signup(client))
+    uid = _invite(client, admin, "otra@acme.cl", "Otra Admin").json()["user"]["sub"]
+    assert client.patch(f"/users/{uid}", json={"is_admin": True}, headers=admin).status_code == 200
+    assert client.post("/org/plan", json={"seats": 1}, headers=admin).status_code == 409
+    client.patch(f"/users/{uid}", json={"active": False}, headers=admin)
+    assert client.post("/org/plan", json={"seats": 1}, headers=admin).status_code == 200
+    assert client.patch(f"/users/{uid}", json={"active": True}, headers=admin).status_code == 402
 
 
 def test_scrum_roles_decide_what_each_person_can_do(client):
@@ -161,14 +183,29 @@ def test_audit_records_who_did_what_and_hides_it_from_developers(client):
     assert client.get("/audit?project_id=api", headers=dev_h).status_code == 403
 
 
-def test_choosing_a_plan_extends_the_license(client):
+def test_contracting_seats_decides_the_plan_and_the_period(client):
     admin = _auth(_signup(client))
-    assert client.post("/org/plan", json={"plan": "inventado"}, headers=admin).status_code == 400
-    res = client.post("/org/plan", json={"plan": "equipo"}, headers=admin)
+    assert client.get("/org", headers=admin).json()["monthly_total"] == 0  # the trial is free
+    assert [client.post("/org/plan", json={"seats": n}, headers=admin).status_code for n in (0, MAX_SEATS + 1)] == [422, 422]
+    res = client.post("/org/plan", json={"seats": 15}, headers=admin)
     lic = verify_token(res.json()["public_key"], res.json()["license"], "license")
-    assert lic["plan"] == "equipo" and lic["seats"] == 9
-    org = client.get("/org", headers=admin).json()
-    assert org["plan_label"] == "Equipo" and not org["expired"]
+    assert lic["plan"] == "crecimiento" and lic["seats"] == 15
+    first = client.get("/org", headers=admin).json()
+    assert (first["plan_label"], first["monthly_total"], first["expired"]) == ("Crecimiento", 210000, False)
+    assert "15 cupos, $210.000 al mes" in client.get("/audit", headers=admin).json()["events"][0]["detail"]
+    client.post("/org/plan", json={"seats": 41}, headers=admin)  # more seats: another plan, same end date
+    changed = client.get("/org", headers=admin).json()
+    assert (changed["plan"], changed["period_end"]) == ("empresa", first["period_end"])
+    client.post("/org/plan", json={"seats": 41}, headers=admin)  # same seats: one more month
+    assert client.get("/org", headers=admin).json()["period_end"] == first["period_end"] + 30 * 86400
+
+
+def test_the_total_never_drops_as_a_team_grows():
+    totals = [monthly_total(n) for n in range(1, MAX_SEATS + 1)]
+    assert all(b > a for a, b in zip(totals, totals[1:]))
+    assert [monthly_total(n) for n in (1, 5, 10, 11, 15, 39, 40, 41, 60)] == [
+        15000, 75000, 150000, 162000, 210000, 498000, 510000, 519000, 690000]
+    assert [plan_for(n) for n in (1, 10, 11, 40, 41, MAX_SEATS)] == ["equipo", "equipo", "crecimiento", "crecimiento", "empresa", "empresa"]
 
 
 def test_github_issues_and_activity_are_metadata_of_the_linked_repository(client):

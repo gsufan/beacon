@@ -137,13 +137,17 @@ def test_support_product_and_observer_get_answers_without_code(client, hub_key, 
 
         def ask(self, question, top_k=5, language="es", plain=False):
             asked.append(plain)
-            return SimpleNamespace(to_dict=lambda: {"answer": "El sistema valida el nombre.", "sources": []})
+            return SimpleNamespace(to_dict=lambda: {"answer": "El sistema valida el nombre.", "sources": [{
+                "file_path": "auth.py", "chunk_type": "function", "name": "login", "start_line": 1, "end_line": 2, "distance": 0.1,
+                "expanded": False, "code": "def login(): ..."}]})
 
     monkeypatch.setattr(api, "_get_engine", lambda pid: FakeEngine())
     monkeypatch.setattr(api, "_hub_public_key", lambda: None)
     for role, plain in (("support", True), ("product", True), ("observer", True), ("developer", False), ("qa", False)):
         res = client.post("/projects/api/query", json={"question": "¿qué pasa al iniciar sesión?"}, headers=_headers(hub_key, roles={"api": role}))
         assert res.status_code == 200 and res.json()["plain"] is plain, (role, res.text)
+        source = res.json()["sources"][0]  # the reference stays, the code does not
+        assert source["file_path"] == "auth.py" and source["code"] == ("" if plain else "def login(): ...")
     # Anyone may ask for it; the admin is never forced.
     client.post("/projects/api/query", json={"question": "¿qué pasa al iniciar sesión?", "plain": True}, headers=_headers(hub_key, roles={"api": "developer"}))
     assert asked == [True, True, True, False, False, True]
@@ -151,3 +155,16 @@ def test_support_product_and_observer_get_answers_without_code(client, hub_key, 
     assert "No escribas código" not in prompting.system_prompt("es", False)
     # Security reviews the audit trail; the plain-language roles only ask.
     assert R.can({"roles": {"api": "security"}}, R.VIEW_AUDIT, "api") and not R.can({"roles": {"api": "support"}}, R.SYNC, "api")
+
+
+def test_collaborators_cannot_use_the_code_tools(client, hub_key):
+    tools = [("POST", "/issues/7/start"), ("POST", "/issues/7/plan"), ("GET", "/issues/7/code"), ("POST", "/impact"), ("POST", "/qa-plan"),
+             ("POST", "/handover"), ("POST", "/explain-error"), ("POST", "/why"), ("POST", "/standup"), ("POST", "/review"),
+             ("POST", "/onboarding"), ("GET", "/experts"), ("GET", "/summary"), ("GET", "/answers"), ("GET", "/follows")]
+    for method, rest in tools:
+        assert team.required_permission(method, f"/projects/api{rest}") == ("code", "api"), rest
+        for role in ("support", "product", "observer"):
+            res = client.request(method, f"/projects/api{rest}", json={}, headers=_headers(hub_key, roles={"api": role}))
+            assert res.status_code == 403, (role, rest, res.text)
+    for method, rest in [("POST", "/query"), ("GET", "/docs"), ("GET", "/docs/tree"), ("GET", "/health"), ("POST", "/feedback")]:
+        assert team.required_permission(method, f"/projects/api{rest}") == ("ask", "api"), rest

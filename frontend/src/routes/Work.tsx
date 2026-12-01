@@ -11,7 +11,7 @@ import { useProject } from "../components/ProjectSelector";
 import IssueTools, { functionTargets, ImpactView } from "../components/IssueTools";
 import SourceCitation from "../components/SourceCitation";
 import { ApiError } from "../lib/api";
-import { hub, type Commit, type Experts, type HubProject, type Impact, type Issue, type IssuesResponse, type Org, type Standup, type StartIssueResponse } from "../lib/hub";
+import { hub, isCollaborator, type Commit, type Experts, type HubProject, type Impact, type Issue, type IssuesResponse, type Org, type Standup, type StartIssueResponse } from "../lib/hub";
 import { cardClass, inputClass, primaryButton, secondaryButton, subheadClass } from "../lib/ui";
 
 type Load<T> = { status: "loading" } | { status: "ok"; data: T } | { status: "error"; code: number; message: string };
@@ -73,7 +73,7 @@ function TrackerLoginForm({ source, onSaved }: { source: "github" | "jira"; onSa
   );
 }
 
-function IssueCard({ issue, active, onStart }: { issue: Issue; active: boolean; onStart: (kind: Kind) => void }) {
+function IssueCard({ issue, active, onStart }: { issue: Issue; active: boolean; onStart?: (kind: Kind) => void }) {
   const { t, language } = useLanguage();
   return (
     <li
@@ -104,17 +104,19 @@ function IssueCard({ issue, active, onStart }: { issue: Issue; active: boolean; 
           ))}
         </div>
       )}
-      <div className="flex flex-wrap gap-1.5">
-        <button type="button" onClick={() => onStart("start")} className={`${secondaryButton} flex w-fit items-center gap-1.5`}>
-          <Sparkles size={14} /> {t("work_where_to_start")}
-        </button>
-        <button type="button" onClick={() => onStart("plan")} className={`${secondaryButton} flex w-fit items-center gap-1.5`}>
-          <ListChecks size={14} /> {t("work_plan")}
-        </button>
-        <button type="button" onClick={() => onStart("qa")} className={`${secondaryButton} flex w-fit items-center gap-1.5`}>
-          <ClipboardCheck size={14} /> {t("work_qa")}
-        </button>
-      </div>
+      {onStart && (
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" onClick={() => onStart("start")} className={`${secondaryButton} flex w-fit items-center gap-1.5`}>
+            <Sparkles size={14} /> {t("work_where_to_start")}
+          </button>
+          <button type="button" onClick={() => onStart("plan")} className={`${secondaryButton} flex w-fit items-center gap-1.5`}>
+            <ListChecks size={14} /> {t("work_plan")}
+          </button>
+          <button type="button" onClick={() => onStart("qa")} className={`${secondaryButton} flex w-fit items-center gap-1.5`}>
+            <ClipboardCheck size={14} /> {t("work_qa")}
+          </button>
+        </div>
+      )}
     </li>
   );
 }
@@ -362,6 +364,7 @@ export default function Work() {
   const [team, setTeam] = useState<HubProject | null>(null);
   const project = projects.find((p) => p.id === projectId);
   const role = roleIn(projectId);
+  const codeTools = !isCollaborator(role);
 
   useEffect(() => {
     hub.org().then(setOrg, () => setOrg(null));
@@ -499,7 +502,7 @@ export default function Work() {
                   </button>
                 ))}
               </div>
-              {filter === "mine" && (
+              {codeTools && filter === "mine" && (
                 <button
                   type="button"
                   className={`${secondaryButton} flex items-center gap-1.5`}
@@ -529,9 +532,11 @@ export default function Work() {
           {other && (
             <div className="flex flex-col gap-2 rounded-lg bg-accent-tint px-3 py-2 text-[13px] text-accent-ink">
               <p>{t("work_viewing_person", { name: other.name })}</p>
-              <button type="button" className={`${secondaryButton} flex w-fit items-center gap-1.5`} disabled={handover?.status === "loading"} onClick={runHandover}>
-                <UserRoundCog size={14} /> {handover?.status === "loading" ? t("work_loading") : t("handover_run")}
-              </button>
+              {codeTools && (
+                <button type="button" className={`${secondaryButton} flex w-fit items-center gap-1.5`} disabled={handover?.status === "loading"} onClick={runHandover}>
+                  <UserRoundCog size={14} /> {handover?.status === "loading" ? t("work_loading") : t("handover_run")}
+                </button>
+              )}
             </div>
           )}
           {issues.status === "loading" && <p className="text-sm text-muted">{t("work_loading")}</p>}
@@ -565,7 +570,7 @@ export default function Work() {
           {data && data.issues.length > 0 && (
             <ul className="flex flex-col gap-2">
               {data.issues.map((i) => (
-                <IssueCard key={i.id} issue={i} active={start?.issue.id === i.id} onStart={(kind) => startIssue(i, kind)} />
+                <IssueCard key={i.id} issue={i} active={start?.issue.id === i.id} onStart={codeTools ? (kind) => startIssue(i, kind) : undefined} />
               ))}
             </ul>
           )}
@@ -589,8 +594,13 @@ export default function Work() {
         </section>
       </div>
       <aside className="flex w-full shrink-0 flex-col gap-4 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:w-[440px] lg:overflow-y-auto lg:pr-1">
-        <FollowedPanel projectId={projectId} />
-        {standup && !start ? (
+        {codeTools && <FollowedPanel projectId={projectId} />}
+        {!codeTools ? (
+          <div className={`${cardClass} flex flex-col gap-3 text-sm text-ink-2`}>
+            <p>{t("work_collaborator")}</p>
+            <Link to="/chat" className="w-fit font-semibold text-accent-ink hover:underline">{t("work_collaborator_chat")}</Link>
+          </div>
+        ) : standup && !start ? (
           <StandupPanel state={standup} projectId={projectId} org={org} />
         ) : handover && handover.status !== "loading" && !start ? (
           <div className={`rounded-xl border px-4 py-3 text-sm ${handover.status === "ok" ? "border-line bg-surface" : "border-danger-line bg-danger-bg text-danger-ink"}`}>

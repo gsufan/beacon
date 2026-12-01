@@ -114,9 +114,13 @@ Qué mostró cada medición:
 
 Como control, el conjunto `eval/answers-microservices-demo.yaml` se
 escribió después de estos ajustes y no se usó para ninguno. Ahí los
-resultados son más bajos: contenido 80%, cita 60%, ambos 60%, sin rechazos
-indebidos y con 100% de rechazos correctos (con la configuración actual). Las respuestas aciertan en lo
-principal pero son breves y a menudo no citan el archivo; es un límite del
+resultados son más bajos: contenido 70%, cita 70%, ambos 50%, sin rechazos
+indebidos y con 100% de rechazos correctos (30 de noviembre de 2026; tres
+corridas iguales). Antes de corregir los nombres de 13 fragmentos de C# y Java,
+la primera corrida dio contenido 90%, cita 60% y ambos 60%, y las tres
+siguientes, 80%, 60% y 50%. La recuperación no cambió. Son 10 preguntas con
+respuesta, así que cada una vale 10 puntos. A menudo las respuestas no citan el
+archivo o no mencionan todos los datos pedidos; es un límite del
 modelo de 8B parámetros que conviene conocer (la interfaz muestra igual las
 fuentes de cada respuesta). Una respuesta tarda unos 5 segundos con GPU de
 8 GB.

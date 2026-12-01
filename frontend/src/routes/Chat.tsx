@@ -10,6 +10,7 @@ import { VerifiedCard, VerifyAnswerButton } from "../components/VerifiedAnswer";
 import { useLanguage } from "../components/LanguageSelector";
 import { useProject } from "../components/ProjectSelector";
 import { api, ApiError } from "../lib/api";
+import { isCollaborator } from "../lib/hub";
 import type { AIProviderConfig, AIStatus, QueryResponse } from "../lib/types";
 import PageHeader from "../components/PageHeader";
 
@@ -43,7 +44,7 @@ function SkeletonLines({ widths }: { widths: string[] }) {
   );
 }
 
-function SourcesPanel({ turn, index }: { turn: Turn | null; index: number }) {
+function SourcesPanel({ turn, index, codeTools }: { turn: Turn | null; index: number; codeTools: boolean }) {
   const { t } = useLanguage();
 
   if (!turn) {
@@ -117,7 +118,7 @@ function SourcesPanel({ turn, index }: { turn: Turn | null; index: number }) {
             <p className="text-xs text-muted">{t("sources_overview_hint")}</p>
           </div>
           {overview.map((s, i) => (
-            <SourceCitation key={`${s.file_path}-${i}`} source={s} defaultOpen={i === 0} showWhy />
+            <SourceCitation key={`${s.file_path}-${i}`} source={s} defaultOpen={i === 0} showWhy={codeTools} />
           ))}
         </>
       )}
@@ -128,7 +129,7 @@ function SourcesPanel({ turn, index }: { turn: Turn | null; index: number }) {
             {t("sources_semantic")} · {semantic.length}
           </div>
           {semantic.map((s, i) => (
-            <SourceCitation key={`${s.file_path}-${s.start_line}-${i}`} source={s} defaultOpen={i === 0} showWhy />
+            <SourceCitation key={`${s.file_path}-${s.start_line}-${i}`} source={s} defaultOpen={i === 0} showWhy={codeTools} />
           ))}
         </>
       )}
@@ -142,7 +143,7 @@ function SourcesPanel({ turn, index }: { turn: Turn | null; index: number }) {
             <p className="text-xs text-muted">{t("sources_graph_hint")}</p>
           </div>
           {graph.map((s, i) => (
-            <SourceCitation key={`${s.file_path}-${s.start_line}-${i}`} source={s} showWhy />
+            <SourceCitation key={`${s.file_path}-${s.start_line}-${i}`} source={s} showWhy={codeTools} />
           ))}
         </>
       )}
@@ -156,7 +157,7 @@ export default function Chat() {
   const { language, t } = useLanguage();
   const { mode, isAdmin, roleIn } = useAuth();
   // Support, product and observers always get plain-language answers; anyone else may ask for them.
-  const plainForced = mode === "team" && !isAdmin && ["support", "product", "observer"].includes(roleIn(projectId) ?? "");
+  const plainForced = mode === "team" && !isAdmin && isCollaborator(roleIn(projectId));
   const [plainChosen, setPlainChosen] = useState(false);
   const plain = plainForced || plainChosen;
   const [question, setQuestion] = useState("");
@@ -439,7 +440,7 @@ export default function Chat() {
           </form>
         </section>
 
-        <SourcesPanel turn={selected} index={selectedIndex + 1} />
+        <SourcesPanel turn={selected} index={selectedIndex + 1} codeTools={!plainForced} />
       </div>
     </div>
   );

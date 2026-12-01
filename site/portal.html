@@ -187,7 +187,7 @@
       <div class="col">
         <div class="card">
           <div class="ch"><h2>Beacon Local de la organización</h2><div class="right" id="local-state"></div></div>
-          <p class="desc">Corre en la red de la organización: el código, el índice y las preguntas no salen de ahí. Al Hub solo llegan la licencia, las personas y los roles, y un registro de acciones sin texto ni código.</p>
+          <p class="desc">Corre en la red de la organización: el código, el índice y las preguntas se quedan ahí. El Hub administra las personas, los roles, la licencia, las integraciones y un registro de acciones sin el texto de las preguntas. Lo que alguien comparte en Slack o comenta en una issue pasa por el Hub.</p>
           <div class="local" id="local-box"></div>
           <div class="edit" id="local-edit" hidden>
             <input id="local-input" placeholder="http://beacon.mi-empresa.local:8000" aria-label="Dirección de Beacon Local">
@@ -211,7 +211,9 @@
         <div class="card" id="plan-card" hidden>
           <div class="ch"><h2>Plan</h2></div>
           <div class="plans" id="plans"></div>
-          <p class="note">Pago simulado: es una demostración. El precio es por usuario activo al mes, más IVA.</p>
+          <form id="seats-form"><div class="field"><label for="seats">Cupos pagados que necesitas</label><input id="seats" type="number" min="1" required></div>
+            <p class="desc" id="seats-total" aria-live="polite" style="margin:8px 0 12px"></p><button class="btn primary small" id="seats-go">Contratar</button></form>
+          <p class="note">Cada cupo paga el precio de su tramo. Ocupan un cupo los administradores y quienes tienen un rol que trabaja con código; Soporte, Producto y Observador no tienen costo. Pago simulado: es una demostración.</p>
         </div>
         <div class="card" id="projects-card" hidden>
           <div class="ch"><h2>Tus proyectos</h2></div>
@@ -331,15 +333,13 @@
     $("org-name").textContent = org.name;
     $("org-sub").textContent = me.admin ? "Administración de la cuenta: licencia, plan, instalaciones y actividad."
       : `Tu cuenta en ${org.name}. Ves tus proyectos y la actividad de los proyectos donde tu rol lo permite.`;
-    const plan = plans.find((p) => p.id === org.plan);
-    const monthly = plan ? org.seats_used * plan.price_per_user : 0;
     const status = org.expired ? '<span class="pill bad">Vencida</span>' : org.plan === "trial" ? '<span class="pill warn">Prueba</span>' : '<span class="pill ok">Activa</span>';
     const pct = Math.min(100, Math.round((org.seats_used / Math.max(1, org.seats)) * 100));
     $("stats").innerHTML = `
       <div class="stat"><div class="k">Licencia</div><div class="v">${esc(org.plan_label)}</div><div class="s">${status}</div></div>
-      <div class="stat"><div class="k">Usuarios activos</div><div class="v">${org.seats_used} <small class="muted">de ${org.seats >= 500 ? "sin tope" : org.seats}</small></div><div class="bar"><i style="width:${pct}%"></i></div></div>
+      <div class="stat"><div class="k">Cupos pagados en uso</div><div class="v">${org.seats_used} <small class="muted">de ${org.seats}</small></div><div class="bar"><i style="width:${pct}%"></i></div><div class="s">${org.free_users} ${org.free_users === 1 ? "persona más" : "personas más"} sin costo</div></div>
       <div class="stat"><div class="k">${org.expired ? "Venció" : "Vigente hasta"}</div><div class="v" style="font-size:19px">${date(org.period_end)}</div><div class="s">${org.expired ? "Beacon Local deja de responder" : org.days_left + " días restantes"}</div></div>
-      <div class="stat"><div class="k">Total mensual</div><div class="v">${org.plan === "trial" ? "$0" : clp(monthly)}</div><div class="s">${plan ? `${org.seats_used} × ${clp(plan.price_per_user)}, más IVA` : "Prueba sin medio de pago"}</div></div>`;
+      <div class="stat"><div class="k">Total mensual</div><div class="v">${clp(org.monthly_total)}</div><div class="s">${org.plan === "trial" ? "Prueba sin medio de pago" : `${org.seats} cupos por tramos, más IVA`}</div></div>`;
     renderLocal();
     $("integ").innerHTML = [
       ["GitHub", org.github_connected, org.github_connected ? "Token de la organización" : "Repositorios públicos, con límite de consultas"],
@@ -425,7 +425,7 @@
     const users = (await api("users").catch(() => ({ users: [] }))).users;
     $("people-count").textContent = `${users.filter((u) => u.active).length} activos`;
     $("people").innerHTML = users.map((u) => `<tr><td><b>${esc(u.name)}</b>${u.is_admin ? ' <span class="pill" style="margin-left:4px">Admin</span>' : ""}</td>
-      <td class="muted">${esc(u.email)}</td><td>${u.active ? '<span class="pill ok">Activo</span>' : '<span class="pill gray">Desactivado</span>'}</td></tr>`).join("");
+      <td class="muted">${esc(u.email)}</td><td>${u.active ? `<span class="pill ok">Activo</span>${u.paid ? "" : ' <span class="pill gray">Sin costo</span>'}` : '<span class="pill gray">Desactivado</span>'}</td></tr>`).join("");
   }
 
   async function loadProjects() {
@@ -435,26 +435,44 @@
       <span class="right pill">${esc(ROLE[p.role] || p.role)}</span></div>`).join("") : '<div class="empty">Aún no tienes un rol en ningún proyecto.</div>';
   }
 
+  // Graduated price: each seat costs the price of its band, the same as in the Hub.
+  const monthlyTotal = (n) => plans.reduce((sum, p) => sum + Math.max(0, Math.min(n, p.seats) - p.min_users + 1) * p.price_per_user, 0);
+  const planFor = (n) => plans.find((p) => n >= p.min_users && n <= p.seats);
+  let seatsEdited = false;
+
+  function renderSeats() {
+    const n = parseInt($("seats").value, 10);
+    const p = planFor(n);
+    const ok = Boolean(p) && n >= org.seats_used;
+    const active = org.plan !== "trial" && !org.expired;
+    $("seats-total").innerHTML = !ok ? `Indica entre ${Math.max(1, org.seats_used)} y ${plans[plans.length - 1].seats} cupos. Para más, se cotiza.`
+      : `Plan ${esc(p.label)}: <b>${clp(monthlyTotal(n))}</b> al mes, más IVA.${active && n !== org.seats ? " Se mantiene la fecha de término." : ""}`;
+    $("seats-go").disabled = !ok;
+    $("seats-go").textContent = !active ? "Contratar 30 días" : n === org.seats ? "Renovar 30 días" : "Cambiar los cupos";
+  }
+
   function renderPlans() {
     $("plan-card").hidden = false;
     $("plans").innerHTML = plans.map((p) => {
       const cur = p.id === org.plan;
-      const fits = org.seats_used <= p.seats;
-      const range = p.seats >= 500 ? `${p.min_users} usuarios o más` : `${p.min_users} a ${p.seats} usuarios`;
-      return `<div class="plan${cur ? " cur" : ""}"><div><b>${esc(p.label)}</b><div class="p">${range} · ${clp(p.price_per_user)} por usuario</div></div>
-        <div class="right">${cur ? `<span class="pill ok">Plan actual</span> <button class="btn line small" data-plan="${p.id}">Renovar</button>`
-          : `<button class="btn ${fits ? "ghost" : "line"} small" data-plan="${p.id}" ${fits ? "" : 'disabled title="La organización tiene más usuarios que los de este plan"'}>Cambiar</button>`}</div></div>`;
+      return `<div class="plan${cur ? " cur" : ""}"><div><b>${esc(p.label)}</b><div class="p">Cupos ${p.min_users} a ${p.seats}: ${clp(p.price_per_user)} cada uno</div></div>
+        <div class="right">${cur ? '<span class="pill ok">Plan actual</span>' : ""}</div></div>`;
     }).join("");
-    $("plans").querySelectorAll("[data-plan]").forEach((b) => b.addEventListener("click", async () => {
-      const p = plans.find((x) => x.id === b.dataset.plan);
-      if (!confirm(`¿Contratar ${p.label} por 30 días? ${org.seats_used} × ${clp(p.price_per_user)} = ${clp(org.seats_used * p.price_per_user)} al mes (pago simulado).`)) return;
-      try {
-        save(await api("org/plan", { method: "POST", body: JSON.stringify({ plan: p.id }) }));
-        org = await api("org"); renderOrg(); loadFeed(false);
-        toast(`Plan ${p.label} activo. Beacon Local lo recibe en su próxima renovación de licencia.`);
-      } catch (e) { toast(e.message); }
-    }));
+    if (!seatsEdited) $("seats").value = Math.max(org.seats_used, org.plan === "trial" ? 1 : org.seats);  // keep what is being typed
+    renderSeats();
   }
+  $("seats").addEventListener("input", () => { seatsEdited = true; renderSeats(); });
+  $("seats-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const n = parseInt($("seats").value, 10);
+    if (!confirm(`¿${$("seats-go").textContent}? Plan ${planFor(n).label}, ${n} cupos: ${clp(monthlyTotal(n))} al mes, más IVA (pago simulado).`)) return;
+    try {
+      save(await api("org/plan", { method: "POST", body: JSON.stringify({ seats: n }) }));
+      seatsEdited = false;
+      org = await api("org"); renderOrg(); loadFeed(false);
+      toast(`Plan ${org.plan_label} con ${n} cupos. Beacon Local lo recibe en su próxima renovación de licencia.`);
+    } catch (err) { toast(err.message); }
+  });
 
   // Only works when served by Beacon Hub.
   fetch("healthz").then((r) => r.json()).then((d) => {

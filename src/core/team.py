@@ -85,6 +85,11 @@ def verify_license(settings: HubSettings, license_token: str, org_id: int) -> di
     return claims
 
 
+# Project routes open to every role. The rest show or analyze code and require the CODE action.
+_ASK_ROUTES = {("GET", "/health"), ("POST", "/query"), ("GET", "/docs"), ("GET", "/docs/tree"), ("GET", "/sync-status"),
+               ("POST", "/feedback"), ("POST", "/issues/related")}
+
+
 # Routes of the Local API and what they require: (action, project_id). ADMIN means the organization administrator.
 def required_permission(method: str, path: str) -> Tuple[Optional[str], Optional[str]]:
     m = _PROJECT_PATH.match(path)
@@ -102,7 +107,7 @@ def required_permission(method: str, path: str) -> Tuple[Optional[str], Optional
             return R.VERIFY, project_id  # the review queue; voting only requires asking
         if rest in ("/knowledge", "/insights"):
             return R.VIEW_AUDIT, project_id
-        return R.ASK, project_id
+        return (R.ASK if (method, rest) in _ASK_ROUTES else R.CODE), project_id
     if path == "/projects":
         return (ADMIN, None) if method == "POST" else (None, None)  # the list is filtered by role in the endpoint
     if path.startswith("/config") or path in ("/system/browse-dirs", "/system/available-models", "/system/storage"):

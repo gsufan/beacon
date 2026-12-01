@@ -4,7 +4,7 @@ import { useAuth } from "../components/AuthProvider";
 import { useLanguage } from "../components/LanguageSelector";
 import { useProject } from "../components/ProjectSelector";
 import { ApiError } from "../lib/api";
-import { hub, ROLES, type AuditEvent, type HubProject, type Installation, type Invitation, type Org, type Plan, type Role, type TeamUser } from "../lib/hub";
+import { hub, monthlyTotal, ROLES, type AuditEvent, type HubProject, type Installation, type Invitation, type Org, type Plan, type Role, type TeamUser } from "../lib/hub";
 import { cardClass, inputClass, primaryButton, secondaryButton } from "../lib/ui";
 import { Avatar, RoleBadge } from "../components/Colorful";
 import PageHeader from "../components/PageHeader";
@@ -33,6 +33,7 @@ export default function Team() {
   const [repoDrafts, setRepoDrafts] = useState<Record<string, string>>({});
   const [jiraDrafts, setJiraDrafts] = useState<Record<string, string>>({});
   const [addMember, setAddMember] = useState<Record<string, { user: string; role: Role }>>({});
+  const [seats, setSeats] = useState(0);
   const [portalUrl, setPortalUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -40,7 +41,10 @@ export default function Team() {
   }, []);
 
   const load = useCallback(() => {
-    hub.org().then(setOrg).catch(() => {});
+    hub.org().then((o) => {
+      setOrg(o);
+      setSeats(Math.max(o.seats_used, o.plan === "trial" ? 1 : o.seats));
+    }).catch(() => {});
     hub.plans().then((p) => setPlans(p.plans)).catch(() => {});
     hub.users().then((u) => setUsers(u.users)).catch(() => {});
     hub.projects().then((p) => setProjects(p.projects)).catch(() => {});
@@ -109,31 +113,61 @@ export default function Team() {
                 {org.seats_used} / {org.seats}
               </div>
             </div>
+            <div>
+              <div className="text-xs text-muted">{t("team_free_users")}</div>
+              <div className="font-semibold">{org.free_users}</div>
+            </div>
           </div>
           {isAdmin && (
-            <div className="grid gap-3 sm:grid-cols-3">
-              {plans.map((p, i) => (
-                <div
-                  key={p.id}
-                  className={`${cardClass} flex flex-col gap-1 border-t-4 ${org.plan === p.id ? "ring-2 ring-accent/40" : ""}`}
-                  style={{ borderTopColor: `var(--c${[1, 3, 5][i % 3]})` }}
-                >
-                  <span className="font-display text-base font-semibold">{p.label}</span>
-                  <span className="text-[13px] text-ink-2">{p.seats >= 500 ? t("team_users_from", { n: p.min_users }) : t("team_users_range", { a: p.min_users, b: p.seats })}</span>
-                  <span className="mt-2 font-display text-2xl font-semibold">
-                    {money(p.price_per_user)} <span className="font-sans text-xs font-normal text-muted">{t("team_per_user_month")}</span>
+            <>
+              <form
+                className={`${cardClass} flex flex-wrap items-end gap-x-6 gap-y-3`}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (seats) run(async () => signIn(await hub.choosePlan(seats)), t("team_plan_done", { n: seats }));
+                }}
+              >
+                <label className="flex flex-col gap-1 text-sm font-semibold">
+                  {t("team_seats_label")}
+                  <input
+                    type="number"
+                    required
+                    min={Math.max(1, org.seats_used)}
+                    max={plans[plans.length - 1]?.seats}
+                    className={`${inputClass} h-9 w-32`}
+                    value={seats || ""}
+                    onChange={(e) => setSeats(Number(e.target.value))}
+                  />
+                </label>
+                <div role="status" className="flex flex-col">
+                  <span className="text-xs text-muted">{plans.find((p) => seats >= p.min_users && seats <= p.seats)?.label}</span>
+                  <span className="font-display text-2xl font-semibold">
+                    {money(monthlyTotal(plans, seats))} <span className="font-sans text-xs font-normal text-muted">{t("team_per_month")}</span>
                   </span>
-                  <button
-                    type="button"
-                    className={(org.plan === p.id ? primaryButton : secondaryButton) + " mt-3 w-fit"}
-                    onClick={() => run(async () => signIn(await hub.choosePlan(p.id)), t("team_plan_done", { plan: p.label }))}
-                  >
-                    {org.plan === p.id ? t("team_renew") : t("team_choose")}
-                  </button>
                 </div>
-              ))}
-              <p className="text-xs text-muted sm:col-span-3">{t("team_simulated_payment")}</p>
-            </div>
+                <button type="submit" className={primaryButton}>
+                  {org.plan === "trial" || org.expired ? t("team_choose") : seats === org.seats ? t("team_renew") : t("team_change_seats")}
+                </button>
+              </form>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {plans.map((p, i) => (
+                  <div
+                    key={p.id}
+                    className={`${cardClass} flex flex-col gap-1 border-t-4 ${org.plan === p.id ? "ring-2 ring-accent/40" : ""}`}
+                    style={{ borderTopColor: `var(--c${[1, 3, 5][i % 3]})` }}
+                  >
+                    <span className="font-display text-base font-semibold">{p.label}</span>
+                    <span className="text-[13px] text-ink-2">{t("team_users_range", { a: p.min_users, b: p.seats })}</span>
+                    <span className="mt-2 font-display text-2xl font-semibold">
+                      {money(p.price_per_user)} <span className="font-sans text-xs font-normal text-muted">{t("team_per_user_month")}</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <p className="text-xs text-muted">
+                {t("team_bands_hint")} {t("team_simulated_payment")}
+              </p>
+            </>
           )}
         </Section>
       )}
@@ -160,6 +194,7 @@ export default function Team() {
                     </span>
                     {u.is_admin ? <span className="ml-2"><RoleBadge role="admin" label={t("role_admin")} /></span> : null}
                     {!u.active && <span className="ml-2 text-xs">({t("team_inactive")})</span>}
+                    {Boolean(u.active) && u.paid === false && <span className="ml-2 text-xs text-muted">{t("team_free")}</span>}
                   </td>
                   {isAdmin && <td className="px-4 py-2 text-ink-2">{u.email}</td>}
                   <td className="px-4 py-2">

@@ -30,8 +30,11 @@ Each person has a role in each project: the Scrum ones and those of the rest of 
 
 ## License and trial
 
-Creating the organization starts a 30-day trial with every feature. After that, a plan is contracted per user per
-month. The license is signed by the Hub; if it expires, Beacon Local blocks queries and documentation until it is
+Creating the organization starts a 30-day trial with every feature. After that, paid seats are
+contracted per month, and their number decides the plan. Each seat costs the price of its band: $15,000 (CLP) for the
+first 10, $12,000 from 11 to 40 and $9,000 from 41 to 200 (plus VAT), so the total never drops as people are added.
+Administrators and anyone with at least one role that works with code take a seat. People who are only Support,
+Product or Observer are free and cannot use the code tools, a rule the server enforces. The license is signed by the Hub; if it expires, Beacon Local blocks queries and documentation until it is
 renewed (the Team page stays available to the administrator). In the prototype the payment is simulated and recorded
 in the audit trail.
 

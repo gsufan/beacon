@@ -5,6 +5,7 @@ import { LanguageProvider, LanguageSelector, useLanguage } from "./components/La
 import { ProjectProvider, ProjectSelector, useChunkCount, useProject } from "./components/ProjectSelector";
 import ThemeToggle from "./components/ThemeToggle";
 import { Avatar } from "./components/Colorful";
+import { isCollaborator } from "./lib/hub";
 import { setPeopleProject } from "./lib/people";
 import { InstanceRegisterBanner, InstanceRevoked } from "./components/InstanceGate";
 import Chat from "./routes/Chat";
@@ -48,13 +49,19 @@ function Sidebar() {
   const roles = Object.values(user?.roles ?? {});
   const managesSomething = isAdmin || roles.some((r) => r === "product_owner" || r === "scrum_master" || r === "security");
   const guidesSomething = managesSomething || roles.some((r) => r === "tech_lead");
+  // Collaborators ask questions and read the documentation; the code tools are not part of their role.
+  const codeTools = !isCollaborator(roleIn(projectId));
   const navItems = team
     ? [
         { to: "/", label: t("nav_work"), icon: Briefcase, end: true },
         { to: "/chat", label: t("nav_chat"), icon: MessageSquare, end: false },
         { to: "/docs", label: t("nav_docs"), icon: FileText, end: false },
-        { to: "/debug", label: t("nav_debug"), icon: Bug, end: false },
-        { to: "/onboarding", label: t("nav_onboarding"), icon: Footprints, end: false },
+        ...(codeTools
+          ? [
+              { to: "/debug", label: t("nav_debug"), icon: Bug, end: false },
+              { to: "/onboarding", label: t("nav_onboarding"), icon: Footprints, end: false },
+            ]
+          : []),
         ...(guidesSomething ? [{ to: "/panorama", label: t("nav_panorama"), icon: LayoutDashboard, end: false }] : []),
         ...(managesSomething ? [{ to: "/team", label: t("nav_team"), icon: Users, end: false }] : []),
         ...(isAdmin ? [{ to: "/settings", label: t("nav_settings"), icon: SettingsIcon, end: false }] : []),

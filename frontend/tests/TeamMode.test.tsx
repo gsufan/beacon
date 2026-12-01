@@ -33,7 +33,7 @@ function installFakeServer(overrides: Record<string, Handler> = {}) {
     "GET /projects": () => ({ body: [{ id: "api", name: "API" }] }),
     "GET /projects/api/health": () => ({ body: { status: "ok", total_chunks_indexados: 120 } }),
     "GET /hub/projects/api/issues": () => ({ body: { source: "github", where: "acme/api", issues: [ISSUE] } }),
-    "GET /hub/org": () => ({ body: { id: 1, name: "Acme", plan: "trial", plan_label: "Prueba", seats: 5, seats_used: 2, period_end: Date.now() / 1000 + 86400,
+    "GET /hub/org": () => ({ body: { id: 1, name: "Acme", plan: "trial", plan_label: "Prueba", seats: 5, seats_used: 2, free_users: 1, monthly_total: 0, period_end: Date.now() / 1000 + 86400,
                                      days_left: 29, expired: false, github_connected: true, jira_connected: false, jira_site: null, slack_connected: true } }),
     "POST /hub/projects/api/issues/7/comment": () => ({ body: { url: "https://github.com/acme/api/issues/7#c1" } }),
     "GET /projects/api/experts": () => ({ body: { files: [], overall: [{ name: "Ana Rojas", commits: 12, last: null }] } }),
@@ -232,6 +232,39 @@ describe("modo equipo", () => {
     await user.keyboard("{Control>}{Enter}{/Control}");
     expect(await screen.findByText("El sistema rechaza nombres con tildes.")).toBeInTheDocument();
     expect((calls.find((c) => c.path === "/projects/api/query")?.body as { plain: boolean }).plain).toBe(true);
+  });
+
+  it("un colaborador no ve las herramientas de código", async () => {
+    localStorage.setItem("beacon:session", JSON.stringify(sessionFor(false, { api: "support" })));
+    installFakeServer({ "POST /hub/auth/refresh": () => ({ body: sessionFor(false, { api: "support" }) }) });
+    renderApp("/");
+    expect(await screen.findByText(ISSUE.title)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Preguntar en el chat" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Depurar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Por dónde empiezo/ })).not.toBeInTheDocument();
+    expect(calls.some((c) => c.path.endsWith("/follows"))).toBe(false);
+  });
+
+  it("el administrador contrata cupos y ve el total por tramos antes de confirmar", async () => {
+    const plans = [
+      { id: "equipo", label: "Equipo", min_users: 1, seats: 10, price_per_user: 15000 },
+      { id: "crecimiento", label: "Crecimiento", min_users: 11, seats: 40, price_per_user: 12000 },
+      { id: "empresa", label: "Empresa", min_users: 41, seats: 200, price_per_user: 9000 },
+    ];
+    localStorage.setItem("beacon:session", JSON.stringify(sessionFor(true, {})));
+    installFakeServer({
+      "POST /hub/auth/refresh": () => ({ body: sessionFor(true, {}) }),
+      "GET /hub/plans": () => ({ body: { plans } }),
+      "POST /hub/org/plan": () => ({ body: sessionFor(true, {}) }),
+    });
+    const user = userEvent.setup();
+    renderApp("/team");
+    const seats = await screen.findByLabelText("Cupos pagados que necesitas");
+    await user.clear(seats);
+    await user.type(seats, "15");
+    expect(await screen.findByText(/210\.000/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Contratar 30 días" }));
+    expect(calls.find((c) => c.path === "/hub/org/plan")?.body).toEqual({ seats: 15 });
   });
 
   it("un desarrollador marca una respuesta con errores y el líder técnico la corrige desde Valoraciones", async () => {

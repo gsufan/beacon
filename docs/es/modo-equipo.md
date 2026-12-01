@@ -29,8 +29,11 @@ Cada persona tiene un rol en cada proyecto: los de Scrum y los del resto de la e
 
 ## Licencia y prueba
 
-Al crear la organización empieza una prueba de 30 días con todas las funciones. Después se contrata un plan por
-usuario y mes. La licencia viaja firmada por el Hub; si vence, Beacon Local bloquea las consultas y la documentación
+Al crear la organización empieza una prueba de 30 días con todas las funciones. Después se contratan
+cupos pagados por mes, y su número determina el plan. Cada cupo paga el precio de su tramo: $15.000 los primeros 10,
+$12.000 del 11 al 40 y $9.000 del 41 al 200 (más IVA), de modo que el total nunca baja al sumar personas. Ocupan un
+cupo los administradores y quienes tienen al menos un rol que trabaja con código. Quienes solo son Soporte, Producto
+u Observador no tienen costo y no pueden usar las herramientas de código, regla que aplica el servidor. La licencia viaja firmada por el Hub; si vence, Beacon Local bloquea las consultas y la documentación
 hasta renovarla (la página Equipo sigue disponible para el administrador). En el prototipo, el pago es simulado y
 queda registrado en la auditoría.
 

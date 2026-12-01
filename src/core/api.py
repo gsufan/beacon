@@ -392,7 +392,7 @@ def query(project_id: str, req: QueryRequest, request: Request):
         raise HTTPException(status_code=409, detail=f"El índice de '{project_id}' está vacío. Corre 'beacon sync {project_id}' primero.")
     verified = None
     key = _hub_public_key()
-    if key:
+    if key and not plain:  # verified answers are technical
         try:
             emb = embed_query(engine.backend, engine.ai_config.embedding_model, req.question)
             project = get_project(project_id)
@@ -412,6 +412,9 @@ def query(project_id: str, req: QueryRequest, request: Request):
         insight.record_usage(Path(get_project(project_id).docs_dir).parent, out["sources"], out["answer"])
     except Exception:  # noqa: BLE001 - the usage log must never break an answer
         logger.warning("no se pudo registrar el uso del proyecto %s", project_id)
+    if plain:
+        for source in out["sources"]:
+            source["code"] = ""
     return {**out, "verified": verified, "plain": plain}
 
 

@@ -29,12 +29,27 @@ LICENSE_LEASE = 7 * 86400
 INSTANCE_LEASE = 3 * 86400
 REFRESH_GRACE = 12 * 3600
 TRIAL_DAYS = 30
+# Graduated prices: each paid user costs the price of their band, so the total never drops as a team grows. The plan
+# (its support and deployment options) follows from the number of paid seats contracted.
 PLANS = {
     "trial": {"label": "Prueba", "min_users": 1, "seats": 5, "price_per_user": 0},
-    "equipo": {"label": "Equipo", "min_users": 1, "seats": 9, "price_per_user": 18000},
-    "crecimiento": {"label": "Crecimiento", "min_users": 10, "seats": 39, "price_per_user": 15000},
-    "empresa": {"label": "Empresa", "min_users": 40, "seats": 500, "price_per_user": 10000},  # 500: open-ended tier
+    "equipo": {"label": "Equipo", "min_users": 1, "seats": 10, "price_per_user": 15000},
+    "crecimiento": {"label": "Crecimiento", "min_users": 11, "seats": 40, "price_per_user": 12000},
+    "empresa": {"label": "Empresa", "min_users": 41, "seats": 200, "price_per_user": 9000},  # more than 200 is quoted
 }
+MAX_SEATS = PLANS["empresa"]["seats"]
+
+
+def plan_for(seats: int) -> str:
+    return next(k for k, p in PLANS.items() if k != "trial" and seats <= p["seats"])
+
+
+def monthly_total(seats: int) -> int:
+    """Monthly price of the contracted seats, before VAT."""
+    return sum(max(0, min(seats, p["seats"]) - p["min_users"] + 1) * p["price_per_user"]
+               for k, p in PLANS.items() if k != "trial")
+
+
 _PROJECT_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 # Actions reported by Beacon Local that the team hears about in Slack (queries are not announced).
 _NOTIFY_LOCAL = {"sincronización": ":arrows_counterclockwise:", "proyecto quitado de Beacon Local": ":wastebasket:",
@@ -166,7 +181,7 @@ class GitHubBody(BaseModel):
 
 
 class PlanBody(BaseModel):
-    plan: str
+    seats: int = Field(..., ge=1, le=MAX_SEATS)
 
 
 class LocalUrlBody(BaseModel):
@@ -222,10 +237,29 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
         if not R.can(user, action, project_id):
             raise HTTPException(403, "Tu rol en este proyecto no permite esta acción.")
 
+    def paid_users(org_id: int) -> set[int]:
+        """Active people who take a paid seat: administrators and anyone with at least one role that works with code.
+        People who only have collaborator roles, or none yet, are free."""
+        marks = ",".join("?" * len(R.PLAIN_LANGUAGE))
+        rows = db.query(f"SELECT id FROM users u WHERE org_id = ? AND active = 1 AND (is_admin = 1 OR EXISTS "
+                        f"(SELECT 1 FROM memberships m WHERE m.org_id = u.org_id AND m.user_id = u.id AND m.role NOT IN ({marks})))",
+                        (org_id, *sorted(R.PLAIN_LANGUAGE)))
+        return {r["id"] for r in rows}
+
+    def require_seat(org_id: int, user_id: int) -> None:
+        """Refuses a change that would give `user_id` a paid seat when none is left."""
+        paid = paid_users(org_id)
+        if user_id not in paid and len(paid) >= db.one("SELECT seats FROM orgs WHERE id = ?", (org_id,))["seats"]:
+            raise HTTPException(402, "No quedan cupos pagados. Un administrador puede agregar cupos en el plan, o la persona "
+                                     "puede participar como colaboradora (Soporte, Producto u Observador), sin costo.")
+
     def org_summary(org: dict) -> dict:
-        seats_used = db.one("SELECT COUNT(*) AS n FROM users WHERE org_id = ? AND active = 1", (org["id"],))["n"]
+        seats_used = len(paid_users(org["id"]))
+        active = db.one("SELECT COUNT(*) AS n FROM users WHERE org_id = ? AND active = 1", (org["id"],))["n"]
         return {"id": org["id"], "name": org["name"], "plan": org["plan"], "plan_label": PLANS[org["plan"]]["label"],
-                "seats": org["seats"], "seats_used": seats_used, "period_end": org["period_end"],
+                "seats": org["seats"], "seats_used": seats_used, "free_users": active - seats_used,
+                "monthly_total": 0 if org["plan"] == "trial" else monthly_total(org["seats"]),
+                "period_end": org["period_end"],
                 "days_left": max(0, int((org["period_end"] - time.time()) // 86400)),
                 "expired": org["period_end"] < time.time(), "github_connected": bool(org["github_token"]),
                 "jira_connected": bool(org["jira_token"]), "jira_site": org["jira_site"], "slack_connected": bool(org["slack_webhook"]),
@@ -297,9 +331,6 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
         inv = db.one("SELECT * FROM invitations WHERE code = ? AND used = 0", (body.code.strip(),))
         if not inv:
             raise HTTPException(404, "La invitación no existe o ya se usó.")
-        org = db.one("SELECT * FROM orgs WHERE id = ?", (inv["org_id"],))
-        if org_summary(org)["seats_used"] >= org["seats"]:
-            raise HTTPException(402, "La organización alcanzó el número de usuarios de su plan.")
         if db.one("SELECT id FROM users WHERE email = ?", (inv["email"],)):
             raise HTTPException(409, "Ya existe una cuenta con ese correo.")
         user_id = db.execute("INSERT INTO users (org_id, email, name, password_hash, created) VALUES (?,?,?,?,?)",
@@ -317,17 +348,23 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
 
     @app.post("/org/plan")
     def choose_plan(body: PlanBody, user: dict = Depends(admin)):
-        """Contracts a plan for one month. There is no payment gateway: the payment is simulated and recorded."""
-        if body.plan not in PLANS or body.plan == "trial":
-            raise HTTPException(400, "Plan desconocido.")
+        """Contracts or renews paid seats; their number decides the plan and the price. A new or expired subscription, or
+        the same seats, adds 30 days; changing the seats of an active one keeps its end date (a real gateway would charge
+        the difference). There is no payment gateway: the payment is simulated and recorded."""
         org = db.one("SELECT * FROM orgs WHERE id = ?", (user["org_id"],))
-        if org_summary(org)["seats_used"] > PLANS[body.plan]["seats"]:
-            raise HTTPException(409, "La organización tiene más usuarios que los que admite ese plan.")
-        start = max(time.time(), org["period_end"]) if org["plan"] == body.plan else time.time()
-        db.execute("UPDATE orgs SET plan = ?, seats = ?, period_end = ? WHERE id = ?",
-                   (body.plan, PLANS[body.plan]["seats"], start + 30 * 86400, org["id"]))
-        db.audit(org["id"], user, "plan contratado", detail=f"{PLANS[body.plan]['label']} (pago simulado)")
-        notify(org["id"], f":white_check_mark: Plan {PLANS[body.plan]['label']} activo en Beacon por 30 días.")
+        used = len(paid_users(org["id"]))
+        if body.seats < used:
+            raise HTTPException(409, f"La organización tiene {used} personas que ocupan un cupo pagado. Contrata al menos {used} "
+                                     "cupos, o cambia algunas a un rol de colaborador.")
+        plan, total, now = plan_for(body.seats), monthly_total(body.seats), time.time()
+        subscribed = org["plan"] != "trial" and org["period_end"] > now
+        if not subscribed:
+            period_end = now + 30 * 86400
+        else:
+            period_end = org["period_end"] + (30 * 86400 if body.seats == org["seats"] else 0)
+        db.execute("UPDATE orgs SET plan = ?, seats = ?, period_end = ? WHERE id = ?", (plan, body.seats, period_end, org["id"]))
+        db.audit(org["id"], user, "plan contratado", detail=f"{PLANS[plan]['label']}, {body.seats} cupos, ${f'{total:,}'.replace(',', '.')} al mes más IVA (pago simulado)")
+        notify(org["id"], f":white_check_mark: Plan {PLANS[plan]['label']} activo en Beacon con {body.seats} cupos.")
         return hub.session_response(db.one("SELECT * FROM users WHERE id = ?", (user["id"],)))
 
     @app.put("/org/local-url")
@@ -436,6 +473,8 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
     def list_users(user: dict = Depends(current)):
         rows = db.query("SELECT id, email, name, is_admin, github_login, active FROM users WHERE org_id = ? ORDER BY name",
                         (user["org_id"],))
+        paid = paid_users(user["org_id"])
+        rows = [{**r, "paid": r["id"] in paid} for r in rows]
         if not user["admin"]:  # the rest of the team sees names and GitHub logins, not emails
             rows = [{k: r[k] for k in ("id", "name", "github_login", "active")} for r in rows if r["active"]]
         return {"users": rows}
@@ -450,6 +489,10 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
         if user_id == user["id"] and (body.is_admin is False or body.active is False):
             raise HTTPException(400, "No puedes quitarte a ti mismo la administración ni desactivar tu cuenta.")
         changes = body.model_dump(exclude_none=True)
+        becomes_active = target["active"] if body.active is None else body.active
+        becomes_admin = target["is_admin"] if body.is_admin is None else body.is_admin
+        if becomes_active and becomes_admin:
+            require_seat(user["org_id"], user_id)
         for field, value in changes.items():
             db.execute(f"UPDATE users SET {field} = ? WHERE id = ?", (value.strip() if isinstance(value, str) else int(value), user_id))
         db.audit(user["org_id"], user, "usuario modificado", detail=f"{target['name']}: {', '.join(changes)}")
@@ -552,6 +595,8 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
         target = db.one("SELECT * FROM users WHERE id = ? AND org_id = ? AND active = 1", (user_id, user["org_id"]))
         if not target:
             raise HTTPException(404, "Usuario no encontrado.")
+        if body.role not in R.PLAIN_LANGUAGE:
+            require_seat(user["org_id"], user_id)
         db.execute("INSERT INTO memberships (org_id, project_id, user_id, role) VALUES (?,?,?,?) "
                    "ON CONFLICT (org_id, project_id, user_id) DO UPDATE SET role = excluded.role",
                    (user["org_id"], project_id, user_id, body.role))
