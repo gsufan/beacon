@@ -13,6 +13,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from core import paths
 from hub import roles as R
 from hub.db import Database
 from hub.github import GitHubClient, GitHubError, normalize_repo
@@ -59,9 +60,9 @@ _LOCAL_URL = re.compile(r"^https?://[A-Za-z0-9.\-\[\]:]+(/[^\s]*)?$")
 
 
 def default_web_dir() -> Optional[Path]:
-    """The public site and the customer portal: BEACON_HUB_WEB, or the repository's site/ folder."""
+    """The public site and the customer portal: BEACON_HUB_WEB, or the site/ folder shipped with Beacon."""
     configured = os.environ.get("BEACON_HUB_WEB")
-    path = Path(configured) if configured else Path(__file__).resolve().parents[2] / "site"
+    path = Path(configured) if configured else paths.SITE
     return path if (path / "index.html").is_file() else None
 
 

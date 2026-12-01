@@ -16,7 +16,7 @@ import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from core import services
+from core import paths, services
 from core.config import default_ai_provider, load_config
 from core.engine.backends import BackendUnavailableError, create_backend, model_available
 from core.engine.indexer import IndexModelMismatchError
@@ -37,8 +37,8 @@ ALLOWED_HOSTS = ("github.com", "gitlab.com", "bitbucket.org", "codeberg.org")
 
 
 def output_dir() -> Path:
-    """Project root: the final files are left there so the participant can find and review them."""
-    return Path(__file__).resolve().parents[3]
+    """Beacon's folder: the final files are left there so the participant can find and review them."""
+    return paths.HOME
 
 
 def result_file(study_id: str) -> str:

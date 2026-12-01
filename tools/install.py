@@ -28,6 +28,10 @@ def main() -> int:
         print("  uv run --no-project --python 3.12 tools/install.py")
         return 1
 
+    if sys.platform == "win32" and sys.version_info[:2] == (3, 12):
+        print("Note: on Windows, Python 3.12 needs the Microsoft C++ Build Tools to install chroma-hnswlib.")
+        print("If the installation fails, use Python 3.10 or 3.11, for example: py -3.11 tools/install.py")
+
     print("1/4 Virtual environment and dependencies")
     python = VENV / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
     usable = python.exists() and subprocess.run([str(python), "-m", "pip", "--version"], capture_output=True).returncode == 0

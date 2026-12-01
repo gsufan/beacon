@@ -4,9 +4,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
+from core import paths
 from core.config import load_config
 
-DATA_ROOT = Path(__file__).resolve().parents[2] / "data"
+DATA_ROOT = paths.DATA
 
 # Shared by the API and the CLI so the allowed URL schemes live in one place.
 ALLOWED_GIT_URL_PREFIXES = ("http://", "https://", "git@", "ssh://")

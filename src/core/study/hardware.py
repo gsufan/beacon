@@ -108,7 +108,7 @@ def collect_hardware(disk_path: str = ".") -> dict:
 def beacon_commit() -> str:
     try:
         import git
-        from pathlib import Path
-        return git.Repo(Path(__file__).resolve().parents[3]).head.commit.hexsha[:10]
+        from core import paths
+        return git.Repo(paths.SOURCE_ROOT).head.commit.hexsha[:10]
     except Exception:
         return ""

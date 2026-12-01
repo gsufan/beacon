@@ -5,12 +5,17 @@ description = "Centro de apoyo al desarrollador: RAG sobre modelos locales para 
 readme = "README.md"
 license = { file = "LICENSE" }
 # <3.13: tree-sitter-languages 1.10.2 (requirements.txt) publishes no wheels for Python 3.13+, so
-# installation would fail. Docker and CI use 3.11.
+# installation would fail. On Windows, 3.12 also needs a C++ compiler (chroma-hnswlib publishes no wheel for
+# it), so 3.10 or 3.11 is recommended there. Docker uses 3.11.
 requires-python = ">=3.10,<3.13"
+dynamic = ["dependencies"]
 
 [project.scripts]
 beacon = "core.cli:app"
 beacon-hub = "hub.cli:main"
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
 
 [tool.setuptools.packages.find]
 where = ["src"]

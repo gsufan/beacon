@@ -32,11 +32,12 @@ from rich.console import Console
 from rich.progress import Progress, BarColumn, TextColumn, TimeElapsedColumn
 from rich.table import Table
 
-from core import cli_lang
+from core import cli_lang, paths
 from core.cli_lang import tr
 from core.version import INSTALLED, VERSION
 from core.engine.backends import BackendAuthError, BackendError, BackendUnavailableError, ExternalServerError, ModelNotFoundError, create_backend, model_available
 from core.config import (
+    CONFIG_PATH,
     InvalidProjectIdError,
     ProjectAlreadyExistsError,
     set_auto_watch,
@@ -85,6 +86,9 @@ def main(
 ):
     """Beacon"""
     from core import edition, instance
+    # restore needs a machine without a configuration.
+    if ctx.invoked_subcommand not in (None, "restore") and paths.create_default_config(CONFIG_PATH):
+        typer.echo(tr(f"Configuración creada en {CONFIG_PATH}", f"Configuration created at {CONFIG_PATH}"), err=True)
     # serve starts anyway: the server itself blocks every route until an administrator registers the installation.
     if edition.is_commercial() and ctx.invoked_subcommand not in (None, "doctor", "serve"):
         try:
@@ -575,7 +579,7 @@ def cmd_serve(host: str = "127.0.0.1", port: int = 8000):
     import uvicorn
     _configure_beacon_logging()
     console.print(tr(f"[bold]Sirviendo en[/bold] http://{host}:{port}", f"[bold]Serving at[/bold] http://{host}:{port}"))
-    if not (Path(__file__).resolve().parents[2] / "frontend" / "dist").exists():
+    if not paths.FRONTEND_DIST.exists():
         console.print(tr("[yellow]La interfaz web no está compilada[/yellow] (solo responderá la API). "
                          "Para compilarla: cd frontend, npm install, npm run build.",
                          "[yellow]The web interface is not built[/yellow] (only the API will respond). "

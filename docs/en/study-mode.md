@@ -8,7 +8,7 @@ result is a file that the person reviews and, if they want, sends with a button 
 
 ## For participants
 
-Requirements: Python 3.10, 3.11 or 3.12 (3.13 or later does not work yet), Git, Node 20 or later (to build the interface once) and
+Requirements: Python 3.10, 3.11 or 3.12 (3.10 or 3.11 on Windows; 3.13 or later does not work yet), Git, Node 20 or later (to build the interface once) and
 [Ollama](https://ollama.com) with the models Beacon uses (`ollama pull llama3:8b` and
 `ollama pull qwen3-embedding:0.6b`). A GPU speeds up the answers a lot, but it is not required.
 

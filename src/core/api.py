@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from core import assist, devtools, edition, expertise, feedback, follows, insight, instance, onboarding, review, services, storage, team, verification
+from core import assist, devtools, edition, expertise, feedback, follows, insight, instance, onboarding, paths, review, services, storage, team, verification
 from core.config import (
     InvalidProjectIdError,
     ProjectAlreadyExistsError,
@@ -1231,7 +1231,7 @@ def _auto_watch_loop(stop: threading.Event):
         _auto_watch_tick()
 
 
-_FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+_FRONTEND_DIST = paths.FRONTEND_DIST
 
 
 def _resolve_frontend_file(full_path: str, dist: Path = _FRONTEND_DIST) -> Optional[Path]:

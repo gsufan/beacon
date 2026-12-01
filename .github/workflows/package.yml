@@ -1,0 +1,120 @@
+name: Package
+
+# Builds the wheel and checks it on the three systems. Only a version tag (v0.3.0) publishes it.
+on:
+  push:
+    branches: [main]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+    paths:
+      - ".github/workflows/package.yml"
+      - "pyproject.toml"
+      - "setup.py"
+      - "requirements.txt"
+      - "src/**"
+      - "frontend/**"
+      - "tools/check_package.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Check that the tag matches the version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          test "$GITHUB_REF_NAME" = "v$version" || { echo "::error::Tag $GITHUB_REF_NAME, version $version"; exit 1; }
+
+      - name: Build the web interface
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build the wheel
+        run: |
+          pip install build==1.2.2
+          python -m build --wheel
+          cd dist && sha256sum *.whl > SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: dist/
+          if-no-files-found: error
+
+  check:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.10", "3.11", "3.12"]
+        exclude:  # chroma-hnswlib has no wheel for it: it would need a C++ compiler
+          - os: windows-latest
+            python: "3.12"
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: tools/check_package.py
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: package
+
+      - name: Install in a clean environment and check
+        run: |
+          python -m venv clean
+          if [ -d clean/Scripts ]; then py=clean/Scripts/python.exe; else py=clean/bin/python; fi
+          "$py" -m pip install package/*.whl
+          "$py" -m pip check
+          "$py" tools/check_package.py
+
+  tests:
+    if: github.ref_type == 'tag'
+    uses: ./.github/workflows/tests.yml
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: [build, check, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: package
+
+      - name: Publish on GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" package/*.whl package/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "Beacon $GITHUB_REF_NAME" \
+            --notes "Development edition, under the noncommercial license (see LICENSE). Requires Python 3.10 to 3.12 (3.10 or 3.11 on Windows), Git and Ollama with its models. Installation: docs/en/manual-installation.md"

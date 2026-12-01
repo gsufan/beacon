@@ -16,7 +16,32 @@ Everything is done from a console; Docker is not needed.
   it running in the background; if not, `ollama serve` in another console)
 - Git
 
-## Quick way (recommended)
+## With the package (without cloning the repository)
+
+Each version published in [Releases](https://github.com/gsufan/beacon/releases) includes a `.whl` package with Beacon, the web interface and Beacon Hub: you do not need to clone the repository or have Node. If no version has been published yet, use the quick way below.
+
+You need Git, [Ollama](https://ollama.com) and [uv](https://docs.astral.sh/uv/getting-started/installation/), which uses Python 3.11 and downloads it if needed. Copy the link of the `.whl` from Releases and replace it in the first command:
+
+```text
+uv tool install --python 3.11 WHL_LINK
+```
+
+The following commands are the same on Windows, macOS and Linux. If the terminal does not find `beacon`, run `uv tool update-shell` and open another one.
+
+```text
+ollama pull qwen3-embedding:0.6b
+ollama pull llama3:8b
+beacon doctor
+beacon serve
+```
+
+If you already have Python 3.11, you can also install it with `pipx install --python 3.11 WHL_LINK`.
+
+The configuration, indexes and documentation are kept in the `.beacon` folder of your user, outside the Python environment; to use another folder, set `BEACON_HOME`. The package does not use the data of a cloned copy of the repository. To move it, run `beacon backup` in the copy and `beacon restore` with the newly installed package, before any other Beacon command (projects you added from a folder must still be at the same path). Uninstalling with `uv tool uninstall beacon` keeps the data.
+
+The package is the development edition, under the noncommercial license.
+
+## Quick way with the repository
 
 One script does the whole setup: virtual environment, dependencies, `config/config.yaml` (copied from the example), web interface (if Node is installed) and the two Ollama models (if Ollama is installed).
 
@@ -46,7 +71,7 @@ python3 tools/install.py
 beacon doctor
 ```
 
-The installer sets up the environment, the dependencies, the web interface and the models. The launcher opens a console with the environment active: run the last command there. If your default Python is not 3.10, 3.11 or 3.12, run the installer with one of those versions (for example, `py -3.11` on Windows or `python3.11` on macOS and Linux).
+The installer sets up the environment, the dependencies, the web interface and the models. The launcher opens a console with the environment active: run the last command there. If your default Python is not 3.10, 3.11 or 3.12, run the installer with one of those versions (for example, `py -3.11` on Windows or `python3.11` on macOS and Linux). On Windows use 3.10 or 3.11: with 3.12, one dependency (`chroma-hnswlib`) needs a C++ compiler.
 
 The launcher (`beacon.cmd` on Windows, `beacon` on Linux/macOS) lives in the project root. Without arguments it opens a console with the virtual environment already active, so you can use `beacon ...` directly; with arguments it runs that command (for example `.\beacon doctor`). You never need to activate the environment by hand.
 

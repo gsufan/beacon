@@ -8,7 +8,7 @@ resultado es un archivo que esa persona revisa y, si quiere, envía con un botó
 
 ## Para participantes
 
-Requisitos: Python 3.10, 3.11 o 3.12 (el 3.13 o superior todavía no funciona), Git, Node 20 o superior (para compilar la interfaz una vez) y
+Requisitos: Python 3.10, 3.11 o 3.12 (en Windows, 3.10 o 3.11; el 3.13 o superior todavía no funciona), Git, Node 20 o superior (para compilar la interfaz una vez) y
 [Ollama](https://ollama.com) con los modelos que usa Beacon (`ollama pull llama3:8b` y
 `ollama pull qwen3-embedding:0.6b`). Una GPU acelera mucho las respuestas, pero no es obligatoria.
 

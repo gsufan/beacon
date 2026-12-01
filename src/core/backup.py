@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Optional
 
 from core import config as config_module
+from core import paths
 from core.config import load_config
 from core.engine.chroma_utils import bump_index_version, get_chroma_client, release_chroma_client
 from core.engine.index_store import IndexControl, open_code_collection
@@ -41,8 +42,10 @@ class BackupResult:
 
 
 def _beacon_commit() -> str:
+    if paths.PACKAGED:
+        return ""  # not a clone: git could find another repository above the environment
     try:
-        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parents[2],
+        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=paths.SOURCE_ROOT,
                               capture_output=True, text=True, check=True).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         return ""

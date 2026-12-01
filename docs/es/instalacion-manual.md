@@ -16,7 +16,32 @@ Todo se hace desde una consola; no hace falta Docker.
   deja corriendo en segundo plano; si no, `ollama serve` en otra consola)
 - Git
 
-## Forma rápida (recomendada)
+## Con el paquete (sin clonar el repositorio)
+
+Cada versión publicada en [Releases](https://github.com/gsufan/beacon/releases) incluye un paquete `.whl` con Beacon, la interfaz web y Beacon Hub: no hace falta clonar el repositorio ni tener Node. Si todavía no hay una versión publicada, usa la forma rápida de más abajo.
+
+Necesitas Git, [Ollama](https://ollama.com) y [uv](https://docs.astral.sh/uv/getting-started/installation/), que usa Python 3.11 y lo descarga si hace falta. Copia el enlace del `.whl` desde Releases y reemplázalo en el primer comando:
+
+```text
+uv tool install --python 3.11 ENLACE_DEL_WHL
+```
+
+Los comandos siguientes son iguales en Windows, macOS y Linux. Si la terminal no encuentra `beacon`, ejecuta `uv tool update-shell` y abre otra.
+
+```text
+ollama pull qwen3-embedding:0.6b
+ollama pull llama3:8b
+beacon doctor
+beacon serve
+```
+
+Si ya tienes Python 3.11, también puedes instalarlo con `pipx install --python 3.11 ENLACE_DEL_WHL`.
+
+La configuración, los índices y la documentación quedan en la carpeta `.beacon` de tu usuario, fuera del entorno de Python; para usar otra carpeta, define `BEACON_HOME`. El paquete no usa los datos de una copia clonada del repositorio. Para llevarlos, usa `beacon backup` en la copia y `beacon restore` con el paquete recién instalado, antes de cualquier otro comando de Beacon (los proyectos que agregaste desde una carpeta deben seguir en la misma ruta). Al desinstalar con `uv tool uninstall beacon`, los datos se conservan.
+
+El paquete es la edición de desarrollo, con la licencia no comercial.
+
+## Forma rápida con el repositorio
 
 Un solo script hace toda la preparación: entorno virtual, dependencias, `config/config.yaml` (copiado del ejemplo), interfaz web (si hay Node) y los dos modelos de Ollama (si hay Ollama).
 
@@ -46,7 +71,7 @@ python3 tools/install.py
 beacon doctor
 ```
 
-El instalador prepara el entorno, las dependencias, la interfaz web y los modelos. El lanzador abre una consola con el entorno activo: ejecuta ahí el último comando. Si tu Python predeterminado no es 3.10, 3.11 o 3.12, ejecuta el instalador con una de esas versiones (por ejemplo, `py -3.11` en Windows o `python3.11` en macOS y Linux).
+El instalador prepara el entorno, las dependencias, la interfaz web y los modelos. El lanzador abre una consola con el entorno activo: ejecuta ahí el último comando. Si tu Python predeterminado no es 3.10, 3.11 o 3.12, ejecuta el instalador con una de esas versiones (por ejemplo, `py -3.11` en Windows o `python3.11` en macOS y Linux). En Windows usa 3.10 o 3.11: con 3.12, una dependencia (`chroma-hnswlib`) necesita un compilador de C++.
 
 El lanzador (`beacon.cmd` en Windows, `beacon` en Linux/macOS) está en la raíz del proyecto. Sin argumentos abre una consola con el entorno virtual ya activo, para usar `beacon ...` directamente; con argumentos ejecuta ese comando (por ejemplo `.\beacon doctor`). Nunca hace falta activar el entorno a mano.
 

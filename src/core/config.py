@@ -10,17 +10,16 @@ from typing import Iterator, List, Optional
 
 import yaml
 
+from core import paths
 from core.engine.backends import DEFAULT_HOSTS
 from core.project_lock import file_lock
 
-# Looked up relative to the project root, not the user's cwd
-_DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[2] / "config" / "config.yaml"
-CONFIG_PATH = Path(os.getenv("DEUDA_TECNICA_CONFIG", _DEFAULT_CONFIG_PATH))
+# Never looked up relative to the user's cwd
+CONFIG_PATH = Path(os.getenv("DEUDA_TECNICA_CONFIG", paths.DEFAULT_CONFIG))
 
 # Tokens for private repositories: a separate file, kept out of git and never in config.yaml, which the API
 # exposes in GET /config.
-_DEFAULT_CREDENTIALS_PATH = Path(__file__).resolve().parents[2] / "config" / "credentials.yaml"
-CREDENTIALS_PATH = Path(os.getenv("DEUDA_TECNICA_CREDENTIALS", _DEFAULT_CREDENTIALS_PATH))
+CREDENTIALS_PATH = Path(os.getenv("DEUDA_TECNICA_CREDENTIALS", paths.DEFAULT_CREDENTIALS))
 
 DEFAULT_PROVIDER = "ollama"
 DEFAULT_EMBEDDING_MODEL = "qwen3-embedding:0.6b"
