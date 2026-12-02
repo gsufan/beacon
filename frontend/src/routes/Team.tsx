@@ -32,7 +32,7 @@ export default function Team() {
   const [slackWebhook, setSlackWebhook] = useState("");
   const [repoDrafts, setRepoDrafts] = useState<Record<string, string>>({});
   const [jiraDrafts, setJiraDrafts] = useState<Record<string, string>>({});
-  const [addMember, setAddMember] = useState<Record<string, { user: string; role: Role }>>({});
+  const [addMember, setAddMember] = useState<Record<string, { user: string; roles: Role[] }>>({});
   const [seats, setSeats] = useState(0);
   const [portalUrl, setPortalUrl] = useState<string | null>(null);
 
@@ -70,7 +70,8 @@ export default function Team() {
   const money = (n: number) => new Intl.NumberFormat(language === "es" ? "es-CL" : "en-US", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
   const dateTime = (ts: number) => new Date(ts * 1000).toLocaleString(language, { dateStyle: "short", timeStyle: "short" });
   const roleLabel = (r: string) => t(`role_${r}` as "role_admin");
-  const canManage = (p: HubProject) => isAdmin || p.role === "product_owner";
+  // The Product Owner links the repository and the Jira project; role tags are assigned by the administrator, who contracts the seats.
+  const canManage = (p: HubProject) => isAdmin || (p.roles ?? []).includes("product_owner");
   const missingLocal = localProjects.filter((lp) => !projects.some((p) => p.id === lp.id));
 
   return (
@@ -289,7 +290,7 @@ export default function Team() {
         {projects.length === 0 && <p className="text-sm text-muted">{t("team_no_projects")}</p>}
         {projects.map((p) => {
           const outside = users.filter((u) => u.active && !p.members.some((m) => m.id === u.id));
-          const draft = addMember[p.id] ?? { user: "", role: "developer" as Role };
+          const draft = addMember[p.id] ?? { user: "", roles: ["developer"] as Role[] };
           return (
             <div key={p.id} className={`${cardClass} flex flex-col gap-3`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -347,32 +348,30 @@ export default function Team() {
               )}
               <ul className="flex flex-col divide-y divide-line text-sm">
                 {p.members.map((m) => (
-                  <li key={m.id} className="flex items-center justify-between gap-2 py-1.5">
+                  <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
                     <span className="flex items-center gap-2">
                       <Avatar name={m.name} size={24} login={m.github_login} />
                       {m.name}
                     </span>
-                    {canManage(p) ? (
+                    {isAdmin ? (
                       <span className="flex items-center gap-2">
-                        <select className={selectClass} value={m.role} onChange={(e) => run(() => hub.setMember(p.id, m.id, e.target.value as Role))}>
-                          {ROLES.map((r) => (
-                            <option key={r} value={r}>
-                              {roleLabel(r)}
-                            </option>
-                          ))}
-                        </select>
+                        <RoleTags value={m.roles} label={roleLabel} onChange={(roles) => run(() => hub.setMember(p.id, m.id, roles))} />
                         <button type="button" className="text-muted hover:text-danger-ink" aria-label={t("team_remove_member")} onClick={() => run(() => hub.removeMember(p.id, m.id))}>
                           <Trash2 size={14} />
                         </button>
                       </span>
                     ) : (
-                      <RoleBadge role={m.role} label={roleLabel(m.role)} />
+                      <span className="flex flex-wrap gap-1">
+                        {m.roles.map((r) => (
+                          <RoleBadge key={r} role={r} label={roleLabel(r)} />
+                        ))}
+                      </span>
                     )}
                   </li>
                 ))}
                 {p.members.length === 0 && <li className="py-1.5 text-muted">{t("team_no_members")}</li>}
               </ul>
-              {canManage(p) && outside.length > 0 && (
+              {isAdmin && outside.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
                   <select className={selectClass} value={draft.user} onChange={(e) => setAddMember({ ...addMember, [p.id]: { ...draft, user: e.target.value } })}>
                     <option value="">{t("team_add_person")}</option>
@@ -382,14 +381,8 @@ export default function Team() {
                       </option>
                     ))}
                   </select>
-                  <select className={selectClass} value={draft.role} onChange={(e) => setAddMember({ ...addMember, [p.id]: { ...draft, role: e.target.value as Role } })}>
-                    {ROLES.map((r) => (
-                      <option key={r} value={r}>
-                        {roleLabel(r)}
-                      </option>
-                    ))}
-                  </select>
-                  <button type="button" className={secondaryButton} disabled={!draft.user} onClick={() => run(() => hub.setMember(p.id, Number(draft.user), draft.role))}>
+                  <RoleTags value={draft.roles} label={roleLabel} onChange={(roles) => setAddMember({ ...addMember, [p.id]: { ...draft, roles } })} />
+                  <button type="button" className={secondaryButton} disabled={!draft.user} onClick={() => run(() => hub.setMember(p.id, Number(draft.user), draft.roles))}>
                     {t("team_add")}
                   </button>
                 </div>
@@ -614,5 +607,30 @@ export default function Team() {
         </Section>
       )}
     </div>
+  );
+}
+
+// Roles work like tags: a person may hold several in a project and their permissions add up (at least one is required).
+function RoleTags({ value, label, onChange }: { value: Role[]; label: (r: Role) => string; onChange: (roles: Role[]) => void }) {
+  return (
+    <span className="flex flex-wrap gap-1" role="group">
+      {ROLES.map((r) => {
+        const on = value.includes(r);
+        return (
+          <button
+            key={r}
+            type="button"
+            aria-pressed={on}
+            disabled={on && value.length === 1}
+            onClick={() => onChange(on ? value.filter((x) => x !== r) : ROLES.filter((x) => x === r || value.includes(x)))}
+            className={`rounded-full border px-2 py-px text-[11px] font-semibold transition disabled:cursor-not-allowed ${
+              on ? "border-accent bg-accent text-accent-on" : "border-line-strong text-ink-2 hover:border-accent hover:text-accent-ink"
+            }`}
+          >
+            {label(r)}
+          </button>
+        );
+      })}
+    </span>
   );
 }

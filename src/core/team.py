@@ -1,8 +1,9 @@
 """Team mode: Beacon Local connected to a Beacon Hub.
 
-The Hub signs each person's session (who they are and their Scrum role in each project) and the organization's
-license. Beacon Local pins the Hub's public key and verifies both on every request, without calling the Hub, so
-the code and the questions never travel to it. Without a Hub configured, Beacon works on its own (standalone mode).
+The Hub signs each person's session (who they are and their roles in each project) and the organization's
+license. Beacon Local pins the Hub's public key and verifies both on every request, without calling the Hub.
+Questions are answered locally. The Hub receives activity metadata and the text that someone chooses to share
+through an integration. Without a Hub configured, Beacon works on its own (standalone mode).
 """
 
 import logging
@@ -119,7 +120,7 @@ def plain_language(claims: Optional[dict], project_id: str) -> bool:
     """Whether answers for this person must be explained without code (support, product, observers)."""
     if not claims or claims.get("admin"):
         return False
-    return (claims.get("roles") or {}).get(project_id) in R.PLAIN_LANGUAGE
+    return R.is_collaborator((claims.get("roles") or {}).get(project_id))
 
 
 def allowed(claims: dict, action: Optional[str], project_id: Optional[str]) -> bool:

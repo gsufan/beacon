@@ -17,7 +17,7 @@ configurado, Beacon funciona solo (modo independiente), como antes.
 
 ## Roles
 
-Cada persona tiene un rol en cada proyecto: los de Scrum y los del resto de la empresa, que usan Beacon sin cambiar sus herramientas.
+Los roles funcionan como etiquetas, igual que en Discord: una persona puede tener varios en el mismo proyecto y sus permisos se suman. Por ejemplo, un líder técnico que también programa tiene las etiquetas Líder técnico y Desarrollador. Las asigna el administrador de la organización, que es quien contrata los cupos. Hay roles de Scrum y roles del resto de la empresa, que usan Beacon sin cambiar sus herramientas.
 
 | Rol | Puede |
 |---|---|
@@ -27,8 +27,8 @@ Cada persona tiene un rol en cada proyecto: los de Scrum y los del resto de la e
 | Seguridad | Preguntar, ver la auditoría del proyecto y el Panorama |
 | Líder técnico | Lo del desarrollador, corregir y verificar la documentación y las respuestas, y ver el Panorama |
 | Scrum Master | Lo del desarrollador, sincronizar el proyecto, ver su auditoría y el Panorama |
-| Product Owner | Lo anterior, gestionar quién participa en el proyecto y vincular su repositorio de GitHub |
-| Administrador de la organización | Todo: personas, proyectos, plan, servidor de modelos, espacio en disco, y borrar proyectos |
+| Product Owner | Lo del Scrum Master y vincular el repositorio de GitHub y el proyecto de Jira |
+| Administrador de la organización | Todo: personas, etiquetas de rol, proyectos, plan, servidor de modelos, espacio en disco, y borrar proyectos |
 
 ## Licencia y prueba
 
@@ -39,6 +39,20 @@ cupo los administradores y quienes tienen al menos un rol que trabaja con códig
 u Observador no tienen costo y no pueden usar las herramientas de código, regla que aplica el servidor. La licencia viaja firmada por el Hub; si vence, Beacon Local bloquea las consultas y la documentación
 hasta renovarla (la página Equipo sigue disponible para el administrador). En el prototipo, el pago es simulado y
 queda registrado en la auditoría.
+
+## Tablero: Kanban, sprint backlog y product backlog
+
+La página Tablero muestra el trabajo del equipo leído desde Jira o GitHub, sin moverlo de ahí: Beacon no cambia el
+estado de las issues ni edita el backlog, y el equipo sigue trabajando en su herramienta.
+
+- **Jira:** con un tablero Scrum, el sprint activo (nombre, objetivo y días restantes), sus issues en tres columnas
+  (Por hacer, En curso y Hecho, según la categoría del estado) y el backlog del tablero como product backlog. Con un
+  tablero Kanban, las tarjetas sin terminar y las terminadas en las últimas dos semanas.
+- **GitHub:** el hito abierto que termina primero es el sprint, y las issues abiertas sin hito, el product backlog. Una
+  issue cerrada está hecha; una etiqueta como «en curso», «in progress» o «review» la pone en curso. Sin hitos, el
+  tablero muestra las issues abiertas.
+- **Slack:** el Product Owner, el Scrum Master o el líder técnico pueden enviar el avance del sprint al canal del
+  equipo (columnas, porcentaje hecho, días restantes e issues en curso). El envío queda en la auditoría.
 
 ## «Mi trabajo» y «¿Por dónde empiezo?»
 

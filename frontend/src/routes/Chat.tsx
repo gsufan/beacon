@@ -155,9 +155,9 @@ export default function Chat() {
   const { projects, projectId } = useProject();
   const chatProject = projects.find((p) => p.id === projectId);
   const { language, t } = useLanguage();
-  const { mode, isAdmin, roleIn } = useAuth();
+  const { mode, isAdmin, rolesIn } = useAuth();
   // Support, product and observers always get plain-language answers; anyone else may ask for them.
-  const plainForced = mode === "team" && !isAdmin && isCollaborator(roleIn(projectId));
+  const plainForced = mode === "team" && !isAdmin && isCollaborator(rolesIn(projectId));
   const [plainChosen, setPlainChosen] = useState(false);
   const plain = plainForced || plainChosen;
   const [question, setQuestion] = useState("");

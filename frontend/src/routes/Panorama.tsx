@@ -414,11 +414,10 @@ function FeedbackTab({ projectId }: { projectId: string }) {
 export default function Panorama() {
   const { t } = useLanguage();
   const { projectId, projects } = useProject();
-  const { isAdmin, roleIn } = useAuth();
+  const { isAdmin, rolesIn } = useAuth();
   const [tab, setTab] = useState<Tab>("knowledge");
   const project = projects.find((p) => p.id === projectId);
-  const role = roleIn(projectId);
-  const canVerify = isAdmin || role === "tech_lead";
+  const canVerify = isAdmin || rolesIn(projectId).includes("tech_lead");
   const tabs: { id: Tab; label: string; icon: typeof Gauge }[] = [
     { id: "knowledge", label: t("pano_tab_knowledge"), icon: Network },
     { id: "sprint", label: t("pano_tab_sprint"), icon: CalendarRange },

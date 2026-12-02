@@ -352,7 +352,7 @@ function StandupPanel({ state, projectId, org }: { state: StandupState; projectI
 
 export default function Work() {
   const { t, language } = useLanguage();
-  const { user, isAdmin, roleIn } = useAuth();
+  const { user, isAdmin, rolesIn } = useAuth();
   const { projectId, projects } = useProject();
   const [filter, setFilter] = useState<Filter>("mine");
   const [issues, setIssues] = useState<Load<IssuesResponse>>({ status: "loading" });
@@ -363,8 +363,8 @@ export default function Work() {
   const [org, setOrg] = useState<Org | null>(null);
   const [team, setTeam] = useState<HubProject | null>(null);
   const project = projects.find((p) => p.id === projectId);
-  const role = roleIn(projectId);
-  const codeTools = !isCollaborator(role);
+  const roles = rolesIn(projectId);
+  const codeTools = !isCollaborator(roles);
 
   useEffect(() => {
     hub.org().then(setOrg, () => setOrg(null));
@@ -456,7 +456,7 @@ export default function Work() {
     }
   };
 
-  const roleLabel = role ? t(`role_${role}` as "role_admin") : "";
+  const roleLabel = roles.map((r) => t(`role_${r}` as "role_admin")).join(" · ");
 
   if (!projectId || !project) {
     return (
@@ -479,7 +479,7 @@ export default function Work() {
           <h1 className="font-display text-[24px] font-semibold">{t("work_greeting", { name: user?.name.split(" ")[0] ?? "" })}</h1>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-white/85">
             <span className="font-semibold text-white">{project.name}</span>
-            {role && <span className="rounded-full bg-white/20 px-2 py-px text-[11px] font-semibold text-white">{roleLabel}</span>}
+            {roles.length > 0 && <span className="rounded-full bg-white/20 px-2 py-px text-[11px] font-semibold text-white">{roleLabel}</span>}
             {backlog && <span className="font-mono text-white/80">{backlog}</span>}
           </p>
         </div>
@@ -546,7 +546,7 @@ export default function Work() {
           {issueError && issueError.code === 409 && (
             <p className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink-2">
               {t("work_no_repo")}{" "}
-              {(isAdmin || role === "product_owner") && (
+              {(isAdmin || roles.includes("product_owner")) && (
                 <Link to="/team" className="font-semibold text-accent-ink hover:underline">
                   {t("work_link_repo")}
                 </Link>

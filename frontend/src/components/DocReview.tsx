@@ -41,9 +41,9 @@ export default function DocReview({
   children: React.ReactNode;
 }) {
   const { t, language } = useLanguage();
-  const { mode, roleIn } = useAuth();
-  const role = roleIn(projectId);
-  const canVerify = mode === "team" && (role === "admin" || role === "tech_lead");
+  const { mode, rolesIn } = useAuth();
+  const roles = rolesIn(projectId);
+  const canVerify = mode === "team" && (roles.includes("admin") || roles.includes("tech_lead"));
   const [editing, setEditing] = useState<string | null>(null);
   const [showDraft, setShowDraft] = useState(false);
   const [busy, setBusy] = useState(false);

@@ -6,7 +6,7 @@ export interface SessionUser {
   email: string;
   admin: boolean;
   github: string | null;
-  roles: Record<string, string>;
+  roles: Record<string, string[] | string>; // roles per project, like tags (older sessions carry one as text)
   exp: number;
 }
 

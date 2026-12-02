@@ -145,8 +145,9 @@ def test_scrum_roles_decide_what_each_person_can_do(client):
     assert client.post("/projects", json={"id": "api", "name": "API", "github_repo": "https://github.com/acme/api"}, headers=admin).json()["github_repo"] == "acme/api"
     assert client.put(f"/projects/api/members/{po_id}", json={"role": "product_owner"}, headers=admin).status_code == 200
     po_h = _auth(client.post("/auth/login", json={"email": "po@acme.cl", "password": "secreta123"}))
-    # The Product Owner manages the members of their project; a developer does not.
-    assert client.put(f"/projects/api/members/{dev_id}", json={"role": "developer"}, headers=po_h).status_code == 200
+    # Role tags are assigned by the administrator, who contracts the seats; not by the Product Owner nor a developer.
+    assert client.put(f"/projects/api/members/{dev_id}", json={"role": "developer"}, headers=po_h).status_code == 403
+    assert client.put(f"/projects/api/members/{dev_id}", json={"role": "developer"}, headers=admin).status_code == 200
     dev_h = _auth(client.post("/auth/login", json={"email": "dev@acme.cl", "password": "secreta123"}))
     assert client.put(f"/projects/api/members/{po_id}", json={"role": "developer"}, headers=dev_h).status_code == 403
     # Only the administrator creates or deletes projects.
@@ -158,7 +159,28 @@ def test_scrum_roles_decide_what_each_person_can_do(client):
     assert all("email" not in u for u in client.get("/users", headers=dev_h).json()["users"])
     # A role change reaches the session with /auth/refresh, without logging in again.
     client.put(f"/projects/api/members/{dev_id}", json={"role": "scrum_master"}, headers=admin)
-    assert client.post("/auth/refresh", headers=dev_h).json()["user"]["roles"] == {"api": "scrum_master"}
+    assert client.post("/auth/refresh", headers=dev_h).json()["user"]["roles"] == {"api": ["scrum_master"]}
+
+
+def test_roles_are_tags_that_add_up(client):
+    admin = _auth(_signup(client))
+    lead = _invite(client, admin, "lead@acme.cl", "Lucía Lead")
+    lead_id = lead.json()["user"]["sub"]
+    client.post("/projects", json={"id": "api", "name": "API"}, headers=admin)
+    # A tech lead who also programs holds both roles in the same project.
+    res = client.put(f"/projects/api/members/{lead_id}", json={"roles": ["developer", "tech_lead"]}, headers=admin)
+    assert res.status_code == 200
+    lead_h = _auth(client.post("/auth/login", json={"email": "lead@acme.cl", "password": "secreta123"}))
+    me = client.post("/auth/refresh", headers=lead_h).json()["user"]
+    assert me["roles"] == {"api": ["tech_lead", "developer"]}
+    assert R.can(me, R.VERIFY, "api") and R.can(me, R.CODE, "api") and not R.can(me, R.MANAGE_MEMBERS, "api")
+    member = client.get("/projects", headers=admin).json()["projects"][0]["members"][0]
+    assert member["roles"] == ["tech_lead", "developer"]
+    # Support plus developer needs a seat; collaborator tags alone do not.
+    assert R.needs_seat(["support", "developer"]) and not R.needs_seat(["support", "observer"])
+    assert R.is_collaborator(["support", "product"]) and not R.is_collaborator(["support", "qa"])
+    assert client.put(f"/projects/api/members/{lead_id}", json={"roles": []}, headers=admin).status_code == 400
+    assert client.put(f"/projects/api/members/{lead_id}", json={"roles": ["developer", "jefe"]}, headers=admin).status_code == 400
 
 
 def test_permission_matrix():
@@ -169,6 +191,8 @@ def test_permission_matrix():
     assert not R.can(dev, R.ASK, "otro")
     assert R.can({"admin": True}, R.MANAGE_MEMBERS, "cualquiera")
     assert not R.can(dev, R.ASK)  # actions outside a project are for the administrator
+    assert R.can({"roles": {"api": "developer,tech_lead"}}, R.VERIFY, "api")  # stored as comma-separated text
+    assert R.can({"roles": {"api": [R.DEVELOPER, R.TECH_LEAD]}}, R.VERIFY, "api")
 
 
 def test_audit_records_who_did_what_and_hides_it_from_developers(client):

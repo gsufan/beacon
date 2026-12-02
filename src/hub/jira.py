@@ -1,9 +1,11 @@
-"""Jira Cloud client: issues of a project and comments on them (REST API v3, email + API token)."""
+"""Jira Cloud client: issues of a project, comments on them and the board (REST API v3 and Jira Software, email + API token)."""
 
 import re
 from typing import Optional
 
 import httpx
+
+from hub.board import jira_column
 
 KEY_RE = re.compile(r"^[A-Z][A-Z0-9_]{0,19}$")
 ISSUE_KEY_RE = re.compile(r"^[A-Z][A-Z0-9_]{0,19}-\d+$")
@@ -100,3 +102,33 @@ class JiraClient:
             raise JiraError("Clave de issue de Jira no válida.", 400)
         data = self._call("POST", f"/issue/{key}/comment", json={"body": adf_doc(text)})
         return f"{self.site}/browse/{key}?focusedCommentId={data.get('id', '')}"
+
+    def _agile(self, path: str, **params) -> dict:
+        return self._call("GET", f"{self.site}/rest/agile/1.0{path}", params=params)
+
+    def _card(self, raw: dict) -> dict:
+        card = self._issue(raw)
+        status = (raw.get("fields") or {}).get("status") or {}
+        card["column"] = jira_column((status.get("statusCategory") or {}).get("key"))
+        return card
+
+    def board(self, project: str) -> dict:
+        """The project's board: with a Scrum board, the active sprint and the backlog; with a Kanban board, the cards
+        that are not done or were finished in the last two weeks."""
+        boards = self._agile("/board", projectKeyOrId=project, maxResults=20).get("values", [])
+        if not boards:
+            raise JiraError("El proyecto de Jira no tiene un tablero (Scrum o Kanban).", 404)
+        b = next((x for x in boards if x.get("type") == "scrum"), boards[0])
+        page = {"fields": _FIELDS, "maxResults": 100}
+        if b.get("type") != "scrum":
+            raw = self._agile(f"/board/{b['id']}/issue", jql="statusCategory != Done OR resolved >= -14d", **page)
+            return {"sprint": None, "type": "kanban", "board": b.get("name"), "issues": [self._card(i) for i in raw.get("issues", [])], "backlog": []}
+        active = self._agile(f"/board/{b['id']}/sprint", state="active").get("values", [])
+        sprint, issues = None, []
+        if active:
+            s = active[0]
+            sprint = {"name": s.get("name", ""), "start": s.get("startDate"), "end": s.get("endDate"), "goal": (s.get("goal") or "")[:500],
+                      "url": f"{self.site}/jira/software/projects/{project}/boards/{b['id']}"}
+            issues = [self._card(i) for i in self._agile(f"/sprint/{s['id']}/issue", **page).get("issues", [])]
+        backlog = self._agile(f"/board/{b['id']}/backlog", jql="statusCategory != Done", **page).get("issues", [])
+        return {"sprint": sprint, "type": "scrum", "board": b.get("name"), "issues": issues, "backlog": [self._card(i) for i in backlog]}

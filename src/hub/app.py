@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from core import paths
+from hub import board as B
 from hub import roles as R
 from hub.db import Database
 from hub.github import GitHubClient, GitHubError, normalize_repo
@@ -81,7 +82,7 @@ class Hub:
     # --- tokens
     def roles_of(self, user: dict) -> dict:
         rows = self.db.query("SELECT project_id, role FROM memberships WHERE user_id = ?", (user["id"],))
-        return {r["project_id"]: r["role"] for r in rows}
+        return {r["project_id"]: R.role_list(r["role"]) for r in rows}
 
     def session_claims(self, user: dict) -> dict:
         return {"typ": "session", "sub": user["id"], "org": user["org_id"], "name": user["name"], "email": user["email"],
@@ -168,7 +169,8 @@ class SlackMessage(BaseModel):
 
 
 class MemberBody(BaseModel):
-    role: str
+    roles: Optional[list[str]] = Field(None, max_length=9)  # one or more roles, like tags
+    role: Optional[str] = None  # a single role, as older interfaces send it
 
 
 class AuditBody(BaseModel):
@@ -241,11 +243,10 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
     def paid_users(org_id: int) -> set[int]:
         """Active people who take a paid seat: administrators and anyone with at least one role that works with code.
         People who only have collaborator roles, or none yet, are free."""
-        marks = ",".join("?" * len(R.PLAIN_LANGUAGE))
-        rows = db.query(f"SELECT id FROM users u WHERE org_id = ? AND active = 1 AND (is_admin = 1 OR EXISTS "
-                        f"(SELECT 1 FROM memberships m WHERE m.org_id = u.org_id AND m.user_id = u.id AND m.role NOT IN ({marks})))",
-                        (org_id, *sorted(R.PLAIN_LANGUAGE)))
-        return {r["id"] for r in rows}
+        paid = {r["id"] for r in db.query("SELECT id FROM users WHERE org_id = ? AND active = 1 AND is_admin = 1", (org_id,))}
+        rows = db.query("SELECT m.user_id, m.role FROM memberships m JOIN users u ON u.id = m.user_id "
+                        "WHERE m.org_id = ? AND u.active = 1", (org_id,))
+        return paid | {r["user_id"] for r in rows if R.needs_seat(r["role"])}
 
     def require_seat(org_id: int, user_id: int) -> None:
         """Refuses a change that would give `user_id` a paid seat when none is left."""
@@ -534,10 +535,15 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
         if not user["admin"]:
             rows = [r for r in rows if r["id"] in user["roles"]]
         for r in rows:
-            r["role"] = "admin" if user["admin"] and r["id"] not in user["roles"] else user["roles"].get(r["id"])
+            mine = R.role_list(user["roles"].get(r["id"]))
+            r["roles"] = ["admin"] if user["admin"] and not mine else mine
+            r["role"] = r["roles"][0] if r["roles"] else None  # kept for older interfaces
             r["members"] = db.query(
                 "SELECT u.id, u.name, u.github_login, m.role FROM memberships m JOIN users u ON u.id = m.user_id "
                 "WHERE m.org_id = ? AND m.project_id = ? ORDER BY u.name", (user["org_id"], r["id"]))
+            for m in r["members"]:
+                m["roles"] = R.role_list(m["role"])
+                m["role"] = m["roles"][0] if m["roles"] else None
         return {"projects": rows}
 
     @app.post("/projects", status_code=201)
@@ -591,18 +597,22 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
     def set_member(project_id: str, user_id: int, body: MemberBody, user: dict = Depends(current)):
         project_of(user["org_id"], project_id)
         require(user, R.MANAGE_MEMBERS, project_id)
-        if body.role not in R.ROLES:
-            raise HTTPException(400, f"Rol desconocido. Usa: {', '.join(R.ROLES)}.")
+        wanted = body.roles if body.roles is not None else ([body.role] if body.role else [])
+        unknown = [r for r in wanted if r not in R.ROLES]
+        if unknown or not wanted:
+            raise HTTPException(400, f"Rol desconocido o vacío. Usa uno o más de: {', '.join(R.ROLES)}.")
+        roles = R.role_list(wanted)
         target = db.one("SELECT * FROM users WHERE id = ? AND org_id = ? AND active = 1", (user_id, user["org_id"]))
         if not target:
             raise HTTPException(404, "Usuario no encontrado.")
-        if body.role not in R.PLAIN_LANGUAGE:
+        if R.needs_seat(roles):
             require_seat(user["org_id"], user_id)
         db.execute("INSERT INTO memberships (org_id, project_id, user_id, role) VALUES (?,?,?,?) "
                    "ON CONFLICT (org_id, project_id, user_id) DO UPDATE SET role = excluded.role",
-                   (user["org_id"], project_id, user_id, body.role))
-        db.audit(user["org_id"], user, "rol asignado", project_id, f"{target['name']}: {body.role}")
-        notify(user["org_id"], f":busts_in_silhouette: {target['name']} tiene ahora el rol {R.LABELS[body.role]} en {project_id}.")
+                   (user["org_id"], project_id, user_id, R.encode(roles)))
+        labels = ", ".join(R.LABELS[r] for r in roles)
+        db.audit(user["org_id"], user, "roles asignados", project_id, f"{target['name']}: {R.encode(roles)}")
+        notify(user["org_id"], f":busts_in_silhouette: {target['name']} tiene ahora {'los roles' if len(roles) > 1 else 'el rol'} {labels} en {project_id}.")
         return {"status": "ok"}
 
     @app.delete("/projects/{project_id}/members/{user_id}")
@@ -718,6 +728,30 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
             url = tracker_call(lambda: client.comment(ref, text))
         db.audit(user["org_id"], user, "comentario en la issue", project_id, ref)
         return {"url": url}
+
+    @app.get("/projects/{project_id}/board")
+    def project_board(project_id: str, user: dict = Depends(current)):
+        """Product backlog, sprint backlog and Kanban columns, read from Jira or GitHub. Beacon does not move cards."""
+        source, client, where = tracker_for(user, project_id)
+        data = tracker_call(lambda: client.board(where))
+        return {"source": source, "where": where, **data, "columns": B.columns(data["issues"]), "summary": B.summary(data)}
+
+    @app.post("/projects/{project_id}/board/slack")
+    def board_to_slack(project_id: str, user: dict = Depends(current)):
+        """Posts the sprint's progress in the team's Slack channel (Product Owner, Scrum Master or tech lead)."""
+        project = project_of(user["org_id"], project_id)
+        require(user, R.SYNC, project_id)
+        org = db.one("SELECT slack_webhook FROM orgs WHERE id = ?", (user["org_id"],))
+        if not org["slack_webhook"]:
+            raise HTTPException(409, "La organización no tiene Slack conectado.")
+        source, client, where = tracker_for(user, project_id)
+        data = tracker_call(lambda: client.board(where))
+        try:
+            hub.slack_factory(org["slack_webhook"]).send(B.slack_text(project["name"], data, B.summary(data)))
+        except SlackError as e:
+            raise HTTPException(502, str(e))
+        db.audit(user["org_id"], user, "avance del sprint enviado a Slack", project_id)
+        return {"status": "ok"}
 
     @app.post("/projects/{project_id}/slack")
     def share_in_slack(project_id: str, body: SlackMessage, user: dict = Depends(current)):

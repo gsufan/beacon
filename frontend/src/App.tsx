@@ -1,11 +1,11 @@
-import { Briefcase, Bug, FileText, Footprints, LayoutDashboard, LogOut, MessageSquare, Settings as SettingsIcon, Users } from "lucide-react";
+import { Briefcase, Bug, FileText, KanbanSquare, Footprints, LayoutDashboard, LogOut, MessageSquare, Settings as SettingsIcon, Users } from "lucide-react";
 import { Navigate, NavLink, Route, Routes, useLocation } from "react-router";
 import { AuthProvider, useAuth } from "./components/AuthProvider";
 import { LanguageProvider, LanguageSelector, useLanguage } from "./components/LanguageSelector";
 import { ProjectProvider, ProjectSelector, useChunkCount, useProject } from "./components/ProjectSelector";
 import ThemeToggle from "./components/ThemeToggle";
 import { Avatar } from "./components/Colorful";
-import { isCollaborator } from "./lib/hub";
+import { isCollaborator, roleList } from "./lib/hub";
 import { setPeopleProject } from "./lib/people";
 import { InstanceRegisterBanner, InstanceRevoked } from "./components/InstanceGate";
 import Chat from "./routes/Chat";
@@ -13,47 +13,30 @@ import Debug from "./routes/Debug";
 import Docs from "./routes/Docs";
 import Login from "./routes/Login";
 import Onboarding from "./routes/Onboarding";
+import Board from "./routes/Board";
 import Panorama from "./routes/Panorama";
 import Settings from "./routes/Settings";
 import Study from "./routes/Study";
 import Team from "./routes/Team";
 import Work from "./routes/Work";
 
-function BeaconMark() {
-  return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <circle cx="6" cy="12" r="2.5" fill="currentColor" stroke="none" />
-      <path d="M11 7a7 7 0 0 1 0 10" />
-      <path d="M15 4a11 11 0 0 1 0 16" />
-    </svg>
-  );
-}
-
 function Sidebar() {
   const { language, t } = useLanguage();
   // Refetch on navigation so the count is fresh after a sync in Settings.
   const chunkCount = useChunkCount(useLocation().pathname);
-  const { mode, user, isAdmin, roleIn, signOut } = useAuth();
+  const { mode, user, isAdmin, rolesIn, signOut } = useAuth();
   const { projectId } = useProject();
   const team = mode === "team";
   setPeopleProject(projectId, team); // before the children render, so their avatars can ask for GitHub logins
-  const roles = Object.values(user?.roles ?? {});
+  const roles = Object.values(user?.roles ?? {}).flatMap(roleList);
   const managesSomething = isAdmin || roles.some((r) => r === "product_owner" || r === "scrum_master" || r === "security");
   const guidesSomething = managesSomething || roles.some((r) => r === "tech_lead");
   // Collaborators ask questions and read the documentation; the code tools are not part of their role.
-  const codeTools = !isCollaborator(roleIn(projectId));
+  const codeTools = !isCollaborator(rolesIn(projectId));
   const navItems = team
     ? [
         { to: "/", label: t("nav_work"), icon: Briefcase, end: true },
+        { to: "/board", label: t("nav_board"), icon: KanbanSquare, end: false },
         { to: "/chat", label: t("nav_chat"), icon: MessageSquare, end: false },
         { to: "/docs", label: t("nav_docs"), icon: FileText, end: false },
         ...(codeTools
@@ -73,7 +56,7 @@ function Sidebar() {
         { to: "/onboarding", label: t("nav_onboarding"), icon: Footprints, end: false },
         { to: "/settings", label: t("nav_settings"), icon: SettingsIcon, end: false },
       ];
-  const role = roleIn(projectId);
+  const myRoles = rolesIn(projectId);
   // Manual grouping: the "es" locale leaves four-digit numbers ungrouped.
   const formattedCount =
     chunkCount === null ? null : String(chunkCount).replace(/\B(?=(\d{3})+(?!\d))/g, language === "es" ? "." : ",");
@@ -81,9 +64,7 @@ function Sidebar() {
   return (
     <aside className="flex w-[240px] shrink-0 flex-col gap-6 bg-gradient-to-b from-side-bg to-side-bg2 px-4 py-5 text-side-ink">
       <div className="flex items-center gap-2.5 px-2">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[var(--c5)] to-[var(--c2)] text-white shadow-sm">
-          <BeaconMark />
-        </span>
+        <img src="/icon.svg" alt="" className="h-9 w-9 rounded-lg shadow-sm" />
         <span className="font-display text-xl font-bold tracking-wide">Beacon</span>
       </div>
 
@@ -124,7 +105,7 @@ function Sidebar() {
             <Avatar name={user.name} size={30} />
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-sm font-semibold">{user.name}</span>
-              <span className="truncate text-xs text-side-muted">{role ? t(`role_${role}` as "role_admin") : t("role_none")}</span>
+              <span className="truncate text-xs text-side-muted">{myRoles.length ? myRoles.map((r) => t(`role_${r}` as "role_admin")).join(" · ") : t("role_none")}</span>
             </div>
             <button type="button" onClick={signOut} className="shrink-0 text-side-muted hover:text-side-ink" aria-label={t("logout")} title={t("logout")}>
               <LogOut size={16} />
@@ -173,6 +154,7 @@ function Shell() {
             <Route path="/docs" element={<Docs />} />
             <Route path="/debug" element={<Debug />} />
             <Route path="/onboarding" element={<Onboarding />} />
+            <Route path="/board" element={team ? <Board /> : <Navigate to="/" />} />
             <Route path="/panorama" element={team ? <Panorama /> : <Navigate to="/" />} />
             <Route path="/team" element={team ? <Team /> : <Navigate to="/" />} />
             <Route path="/settings" element={isAdmin ? <Settings /> : <Navigate to="/" />} />

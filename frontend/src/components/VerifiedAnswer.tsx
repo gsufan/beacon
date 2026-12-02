@@ -35,12 +35,12 @@ export function VerifiedCard({ match }: { match: VerifiedMatch }) {
 // For a tech lead: verify an answer as it is, or correct it first. It is then offered for similar questions.
 export function VerifyAnswerButton({ projectId, question, result }: { projectId: string; question: string; result: QueryResponse }) {
   const { t } = useLanguage();
-  const { mode, roleIn } = useAuth();
-  const role = roleIn(projectId);
+  const { mode, rolesIn } = useAuth();
+  const roles = rolesIn(projectId);
   const [editing, setEditing] = useState<string | null>(null);
   const [state, setState] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  if (mode !== "team" || (role !== "admin" && role !== "tech_lead")) return null;
+  if (mode !== "team" || (!roles.includes("admin") && !roles.includes("tech_lead"))) return null;
   const send = async (answer: string) => {
     setBusy(true);
     try {

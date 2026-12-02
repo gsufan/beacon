@@ -17,7 +17,7 @@ Hub configured, Beacon works on its own (standalone mode), as before.
 
 ## Roles
 
-Each person has a role in each project: the Scrum ones and those of the rest of the company, who use Beacon without changing their tools.
+Roles work like tags, as in Discord: a person may hold several in the same project and their permissions add up. For example, a tech lead who also codes has the Tech lead and Developer tags. They are assigned by the organization's administrator, who contracts the seats. There are Scrum roles and roles for the rest of the company, who use Beacon without changing their tools.
 
 | Role | Can |
 |---|---|
@@ -27,8 +27,8 @@ Each person has a role in each project: the Scrum ones and those of the rest of 
 | Security | Ask, see the project's audit trail and the Overview |
 | Tech lead | What a developer can, plus correct and verify documentation and answers, and see the Overview |
 | Scrum Master | What a developer can, plus sync the project, see its audit trail and the Overview |
-| Product Owner | The above, manage who takes part in the project and link its GitHub repository |
-| Organization administrator | Everything: people, projects, plan, model server, disk space, and deleting projects |
+| Product Owner | What the Scrum Master can, and link the GitHub repository and the Jira project |
+| Organization administrator | Everything: people, role tags, projects, plan, model server, disk space, and deleting projects |
 
 ## License and trial
 
@@ -39,6 +39,20 @@ Administrators and anyone with at least one role that works with code take a sea
 Product or Observer are free and cannot use the code tools, a rule the server enforces. The license is signed by the Hub; if it expires, Beacon Local blocks queries and documentation until it is
 renewed (the Team page stays available to the administrator). In the prototype the payment is simulated and recorded
 in the audit trail.
+
+## Board: Kanban, sprint backlog and product backlog
+
+The Board page shows the team's work read from Jira or GitHub, without moving it: Beacon does not change the status of
+issues nor edit the backlog, and the team keeps working in its own tool.
+
+- **Jira:** with a Scrum board, the active sprint (name, goal and days left), its issues in three columns (To do, In
+  progress and Done, from the status category) and the board's backlog as the product backlog. With a Kanban board,
+  the unfinished cards and those finished in the last two weeks.
+- **GitHub:** the open milestone that ends first is the sprint, and open issues without a milestone are the product
+  backlog. A closed issue is done; a label such as "in progress", "en curso" or "review" puts it in progress. Without
+  milestones, the board shows the open issues.
+- **Slack:** the Product Owner, the Scrum Master or the tech lead can post the sprint's progress to the team's channel
+  (columns, percentage done, days left and issues in progress). Each post is recorded in the audit trail.
 
 ## "My work" and "Where do I start?"
 

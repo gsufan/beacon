@@ -5,6 +5,8 @@ from typing import Optional
 
 import httpx
 
+from hub.board import github_column
+
 API = "https://api.github.com"
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _ISSUE_REF = re.compile(r"(?<![\w/])#(\d+)\b")
@@ -78,6 +80,23 @@ class GitHubClient:
 
     def issue(self, repo: str, number: int) -> dict:
         return self._issue(self._get(f"/repos/{repo}/issues/{number}"))
+
+    def board(self, repo: str) -> dict:
+        """The open milestone that ends first is the sprint; open issues without a milestone are the product backlog.
+        Without milestones, the board shows the open issues."""
+        def listed(params: dict) -> list[dict]:
+            items = [self._issue(i) for i in self._get(f"/repos/{repo}/issues", {"per_page": 100, **params}) if "pull_request" not in i]
+            for i in items:
+                i["column"] = github_column(i)
+            return items
+
+        milestones = self._get(f"/repos/{repo}/milestones", {"state": "open", "sort": "due_on", "direction": "asc", "per_page": 20})
+        if not milestones:
+            return {"sprint": None, "type": "kanban", "issues": listed({"state": "open", "sort": "updated"}), "backlog": []}
+        m = milestones[0]
+        sprint = {"name": m["title"], "start": None, "end": m.get("due_on"), "goal": (m.get("description") or "")[:500], "url": m.get("html_url")}
+        return {"sprint": sprint, "type": "scrum", "issues": listed({"milestone": m["number"], "state": "all"}),
+                "backlog": listed({"milestone": "none", "state": "open"})}
 
     def commits(self, repo: str, limit: int = 30, author: Optional[str] = None) -> list[dict]:
         params = {"per_page": min(limit, 100)}

@@ -25,7 +25,14 @@ export interface Org {
 }
 
 // Roles that are free: answers without code and no code tools (the server enforces it).
-export const isCollaborator = (role: string | null) => role === "support" || role === "product" || role === "observer";
+// A person's roles in a project, like tags. Accepts a list or the single role that older sessions carry.
+export const roleList = (value: string[] | string | null | undefined): string[] =>
+  !value ? [] : Array.isArray(value) ? value : value.split(",").filter(Boolean);
+const COLLABORATOR = new Set(["support", "product", "observer"]);
+export const isCollaborator = (roles: string[] | string | null) => {
+  const list = roleList(roles);
+  return list.length > 0 && list.every((r) => COLLABORATOR.has(r));
+};
 
 // Graduated price: each paid user costs the price of their band, the same as in the Hub.
 export const monthlyTotal = (plans: Plan[], seats: number) =>
@@ -54,7 +61,8 @@ export interface Member {
   id: number;
   name: string;
   github_login: string | null;
-  role: Role;
+  role: Role | null;
+  roles: Role[];
 }
 
 export interface HubProject {
@@ -63,6 +71,7 @@ export interface HubProject {
   github_repo: string | null;
   jira_project: string | null;
   role: Role | "admin" | null;
+  roles: (Role | "admin")[];
   members: Member[];
 }
 
@@ -110,6 +119,24 @@ export interface Commit {
 
 export interface StartIssueResponse extends QueryResponse {
   issue: { id: string; ref: string; source: string; title: string; url: string; labels: string[] };
+}
+
+export type BoardColumn = "todo" | "doing" | "done";
+
+export interface BoardCard extends Issue {
+  column: BoardColumn;
+}
+
+export interface Board {
+  source: "github" | "jira";
+  where: string;
+  type: "scrum" | "kanban";
+  board?: string;
+  sprint: { name: string; start: string | null; end: string | null; goal: string; url?: string | null } | null;
+  issues: BoardCard[];
+  backlog: BoardCard[];
+  columns: Record<BoardColumn, BoardCard[]>;
+  summary: { todo: number; doing: number; done: number; total: number; progress: number; backlog: number; days_left: number | null };
 }
 
 export interface IssuesResponse {
@@ -395,8 +422,10 @@ export const hub = {
   patchProject: (id: string, body: { github_repo?: string; jira_project?: string; name?: string }) =>
     request<{ status: string }>(`/hub/projects/${id}`, { method: "PATCH", ...json(body) }),
   deleteProject: (id: string) => request<{ status: string }>(`/hub/projects/${id}`, { method: "DELETE" }),
-  setMember: (projectId: string, userId: number, role: Role) =>
-    request<{ status: string }>(`/hub/projects/${projectId}/members/${userId}`, { method: "PUT", ...json({ role }) }),
+  setMember: (projectId: string, userId: number, roles: Role[]) =>
+    request<{ status: string }>(`/hub/projects/${projectId}/members/${userId}`, { method: "PUT", ...json({ roles }) }),
+  board: (projectId: string) => request<Board>(`/hub/projects/${projectId}/board`),
+  boardToSlack: (projectId: string) => request<{ status: string }>(`/hub/projects/${projectId}/board/slack`, { method: "POST" }),
   removeMember: (projectId: string, userId: number) =>
     request<{ status: string }>(`/hub/projects/${projectId}/members/${userId}`, { method: "DELETE" }),
 

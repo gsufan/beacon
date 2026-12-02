@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { hub, type InstanceStatus } from "../lib/hub";
+import { hub, roleList, type InstanceStatus } from "../lib/hub";
 import { getRenewableSession, getSession, setSession, type SessionUser, type StoredSession } from "../lib/session";
 
 type Mode = "loading" | "team" | "standalone";
@@ -17,6 +17,7 @@ interface AuthContextValue {
   // Team mode: what the person may do. In standalone mode everything is allowed (the instance is not shared).
   isAdmin: boolean;
   roleIn: (projectId: string | null) => string | null;
+  rolesIn: (projectId: string | null) => string[];
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -89,12 +90,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const roleIn = (projectId: string | null) => {
     if (!team) return "admin";
     if (user?.admin) return "admin";
-    return projectId ? (user?.roles[projectId] ?? null) : null;
+    return rolesIn(projectId)[0] ?? null;
   };
+  // Every role of the person in the project: roles work like tags and their permissions add up.
+  function rolesIn(projectId: string | null): string[] {
+    if (!team || user?.admin) return ["admin"];
+    return projectId ? roleList(user?.roles[projectId]) : [];
+  }
 
   return (
     <AuthContext.Provider
-      value={{ mode, edition, instance, user, licenseExpired, signIn, signOut, refresh, reloadStatus, isAdmin, roleIn }}
+      value={{ mode, edition, instance, user, licenseExpired, signIn, signOut, refresh, reloadStatus, isAdmin, roleIn, rolesIn }}
     >
       {children}
     </AuthContext.Provider>
@@ -107,6 +113,6 @@ export function useAuth() {
   return ctx;
 }
 
-export function canSync(role: string | null) {
-  return role === "admin" || role === "product_owner" || role === "scrum_master";
+export function canSync(roles: string[] | string | null) {
+  return roleList(roles).some((r) => r === "admin" || r === "product_owner" || r === "scrum_master");
 }
