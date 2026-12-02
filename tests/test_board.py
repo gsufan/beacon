@@ -35,8 +35,8 @@ def _gh_issue(number, title, state="open", labels=(), pr=False):
 
 
 class Tracker:
-    def __init__(self, jira_type="scrum", milestones=True):
-        self.requests, self.jira_type, self.milestones = [], jira_type, milestones
+    def __init__(self, jira_type="scrum", milestones=True, sprints=True):
+        self.requests, self.jira_type, self.milestones, self.sprints = [], jira_type, milestones, sprints
 
     def jira(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -45,6 +45,8 @@ class Tracker:
             assert request.url.params["projectKeyOrId"] == "BEAC"
             return httpx.Response(200, json={"values": [{"id": 3, "name": "Tablero BEAC", "type": self.jira_type}]})
         if path == "/rest/agile/1.0/board/3/sprint":
+            if not self.sprints:
+                return httpx.Response(400, json={"errorMessages": ["The board does not support sprints"]})
             return httpx.Response(200, json={"values": [{"id": 9, "name": "Sprint 7", "startDate": "2026-11-23T12:00:00Z",
                                                          "endDate": "2026-12-03T12:00:00Z", "goal": "Cerrar el informe"}]})
         if path == "/rest/agile/1.0/sprint/9/issue":
@@ -117,6 +119,20 @@ def test_jira_kanban_board_has_no_sprint(tmp_path):
     client.post("/projects", json={"id": "api", "name": "API", "jira_project": "BEAC"}, headers=admin)
     board = client.get("/projects/api/board", headers=admin).json()
     assert board["sprint"] is None and board["type"] == "kanban" and [i["ref"] for i in board["columns"]["doing"]] == ["BEAC-2"]
+
+
+def test_jira_team_managed_board_uses_its_sprints(tmp_path):
+    client, admin, _ = _env(tmp_path, Tracker(jira_type="simple"))
+    client.put("/org/jira", json={"site": JIRA_SITE, "email": "bot@acme.cl", "token": "tok"}, headers=admin)
+    client.post("/projects", json={"id": "api", "name": "API", "jira_project": "BEAC"}, headers=admin)
+    board = client.get("/projects/api/board", headers=admin).json()
+    assert board["sprint"]["name"] == "Sprint 7" and [i["ref"] for i in board["backlog"]] == ["BEAC-8"]
+    # Without sprints enabled, the same board is shown as Kanban.
+    client, admin, _ = _env(tmp_path / "sin-sprints", Tracker(jira_type="simple", sprints=False))
+    client.put("/org/jira", json={"site": JIRA_SITE, "email": "bot@acme.cl", "token": "tok"}, headers=admin)
+    client.post("/projects", json={"id": "api", "name": "API", "jira_project": "BEAC"}, headers=admin)
+    board = client.get("/projects/api/board", headers=admin).json()
+    assert board["sprint"] is None and board["type"] == "kanban"
 
 
 def test_github_milestone_is_the_sprint_and_labels_set_the_column(tmp_path):

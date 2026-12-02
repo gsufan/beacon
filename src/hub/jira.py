@@ -118,12 +118,19 @@ class JiraClient:
         boards = self._agile("/board", projectKeyOrId=project, maxResults=20).get("values", [])
         if not boards:
             raise JiraError("El proyecto de Jira no tiene un tablero (Scrum o Kanban).", 404)
-        b = next((x for x in boards if x.get("type") == "scrum"), boards[0])
+        b = next((x for x in boards if x.get("type") == "scrum"), None) or next((x for x in boards if x.get("type") != "kanban"), boards[0])
         page = {"fields": _FIELDS, "maxResults": 100}
-        if b.get("type") != "scrum":
+        active = None
+        if b.get("type") != "kanban":
+            # Team-managed boards report type "simple" and may or may not have sprints enabled.
+            try:
+                active = self._agile(f"/board/{b['id']}/sprint", state="active").get("values", [])
+            except JiraError:
+                if b.get("type") == "scrum":
+                    raise
+        if active is None:
             raw = self._agile(f"/board/{b['id']}/issue", jql="statusCategory != Done OR resolved >= -14d", **page)
             return {"sprint": None, "type": "kanban", "board": b.get("name"), "issues": [self._card(i) for i in raw.get("issues", [])], "backlog": []}
-        active = self._agile(f"/board/{b['id']}/sprint", state="active").get("values", [])
         sprint, issues = None, []
         if active:
             s = active[0]
