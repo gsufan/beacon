@@ -382,17 +382,28 @@
     renderLocal();
   }
 
+  $("instances").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-revoke]");
+    if (!b) return;
+    if (!confirm(`¿Revocar «${b.dataset.name}»? En su siguiente contacto, ese Beacon Local borra sus índices, la documentación, los repositorios que clonó y sus credenciales, y deja de atender. No se puede deshacer.`)) return;
+    b.disabled = true;
+    try { await api(`instances/${encodeURIComponent(b.dataset.revoke)}/revoke`, { method: "POST" }); }
+    catch (err) { alert(err.message); }
+    loadInstances();
+  });
+
   async function loadInstances() {
     if (!me.admin) { $("instances").innerHTML = '<div class="empty">Las instalaciones las ve el administrador de la organización.</div>'; pingLocal(); return; }
     let rows = [];
     try { rows = (await api("instances")).instances; } catch {}
     const now = Date.now() / 1000;
-    $("instances").innerHTML = rows.length ? `<div class="scroll"><table><thead><tr><th>Servidor</th><th>Tipo</th><th>Versión</th><th>Último contacto</th><th>Estado</th></tr></thead><tbody>${
+    $("instances").innerHTML = rows.length ? `<div class="scroll"><table><thead><tr><th>Servidor</th><th>Tipo</th><th>Versión</th><th>Último contacto</th><th>Estado</th><th></th></tr></thead><tbody>${
       rows.map((i) => {
         const st = i.wiped ? '<span class="pill bad">Borrada</span>' : i.revoked ? '<span class="pill bad">Revocada</span>'
           : i.last_seen && now - i.last_seen < HEARTBEAT_ONLINE ? '<span class="pill ok"><span class="dot"></span>En línea</span>' : '<span class="pill warn">Sin contacto</span>';
         return `<tr><td><b>${esc(i.name)}</b></td><td>${i.user_id ? "Personal de " + esc(i.user_name) : "Compartida"}</td><td>${esc(i.version || "—")}</td>
-          <td>${i.last_seen ? ago(i.last_seen) : "—"}</td><td>${st}</td></tr>`;
+          <td>${i.last_seen ? ago(i.last_seen) : "—"}</td><td>${st}</td>
+          <td>${i.revoked ? "" : `<button type="button" class="btn ghost" data-revoke="${esc(i.id)}" data-name="${esc(i.name)}">Revocar</button>`}</td></tr>`;
       }).join("")}</tbody></table></div><p class="note">Cada Beacon Local se reporta cada 2 minutos y recibe su licencia por 3 días. Si se revoca, borra lo que guarda en su siguiente contacto.</p>`
       : `<div class="empty"><b>Ningún servidor registrado todavía.</b> Mientras no se registre, Beacon Local funciona con la sesión de cada persona.
          Para registrarlo: en Beacon › Equipo › Instalaciones, «Registrar esta instalación». Desde ahí aparece en esta lista con su último contacto.</div>`;
