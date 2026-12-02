@@ -168,3 +168,19 @@ def test_collaborators_cannot_use_the_code_tools(client, hub_key):
             assert res.status_code == 403, (role, rest, res.text)
     for method, rest in [("POST", "/query"), ("GET", "/docs"), ("GET", "/docs/tree"), ("GET", "/health"), ("POST", "/feedback")]:
         assert team.required_permission(method, f"/projects/api{rest}") == ("ask", "api"), rest
+
+
+def test_role_tags_from_the_hub_add_up_in_local(client, hub_key, monkeypatch):
+    # The Hub signs the roles as a list of tags; Local grants the union of their permissions.
+    monkeypatch.setattr(api.services, "unregister_project", lambda *a, **k: None)
+    dev = _headers(hub_key, roles={"api": ["developer"]})
+    lead_dev = _headers(hub_key, roles={"api": ["tech_lead", "developer"]})
+    assert client.post("/projects/api/sync", headers=dev).status_code == 403
+    assert client.post("/projects/api/sync", headers=lead_dev).status_code != 403
+    assert client.post("/projects/api/impact", json={}, headers=lead_dev).status_code != 403
+    assert client.delete("/projects/api", headers=lead_dev).status_code == 403  # still for the administrator
+    # Answers without code only when every tag is a plain-language one.
+    assert team.plain_language({"roles": {"api": ["support", "product"]}}, "api") is True
+    assert team.plain_language({"roles": {"api": ["support", "developer"]}}, "api") is False
+    support_product = _headers(hub_key, roles={"api": ["support", "product"]})
+    assert client.post("/projects/api/impact", json={}, headers=support_product).status_code == 403
