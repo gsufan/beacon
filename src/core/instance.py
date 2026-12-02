@@ -119,6 +119,18 @@ def check() -> None:
         raise InstanceBlockedError("Esta edición de Beacon debe registrarse en Beacon Hub: un administrador puede hacerlo al iniciar sesión.")
 
 
+def check_console() -> None:
+    """The same, for the console of the commercial edition. There is no session there, so it also needs the signed
+    license of the last heartbeat, which ends with the paid period (the lease keeps renewing after it)."""
+    check()
+    key = os.environ.get("BEACON_HUB_PUBLIC_KEY") or ((_config._read_yaml(_config.CONFIG_PATH) or {}).get("hub") or {}).get("public_key")
+    try:
+        verify_token(key or "", read_state().get("license") or "", "license")
+    except InvalidTokenError as e:
+        raise InstanceBlockedError("La licencia de la organización venció o no es válida. Un administrador puede renovarla "
+                                   "en Equipo > Plan; después, deja abierto Beacon (beacon serve) hasta el próximo latido.") from e
+
+
 def run(stop: threading.Event, settings_fn, version: str) -> None:
     """Heartbeat loop, started by the server while a Hub is configured."""
     while True:

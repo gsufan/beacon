@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Beacon · Portal de clientes</title>
 <meta name="description" content="Portal de clientes de Beacon: licencia, plan, instalaciones de Beacon Local, personas y actividad de la organización.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%236d3df5'/%3E%3Ccircle cx='7' cy='12' r='2.2' fill='white'/%3E%3Cpath d='M11.5 8a5.5 5.5 0 0 1 0 8M15 5.5a9 9 0 0 1 0 13' stroke='white' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#6d3df5">
 <style>
   :root {
     --bg: #fbfaff; --surface: #ffffff; --ink: #1d1a2e; --soft: #55526b; --line: #e6e2f3;
@@ -25,7 +28,6 @@
   header.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
   header.top .wrap { display: flex; align-items: center; gap: 14px; height: 62px; }
   .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; color: var(--ink); text-decoration: none; }
-  .logo span { width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg, var(--a), var(--b)); display: inline-flex; align-items: center; justify-content: center; color: #fff; }
   .tag { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--chip); color: var(--a); }
   .who { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--soft); }
   .who b { color: var(--ink); font-weight: 600; }
@@ -136,7 +138,7 @@
 <header class="top">
   <div class="wrap">
     <a class="logo" href="index.html" aria-label="Beacon, sitio público">
-      <span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M11 7a7 7 0 0 1 0 10"/><path d="M15 4a11 11 0 0 1 0 16"/></svg></span>Beacon
+      <img src="icon.svg" width="34" height="34" alt="">Beacon
     </a>
     <span class="tag">Portal de clientes</span>
     <div class="who" id="who" hidden><span><b id="who-name"></b> <span class="email" id="who-email"></span></span>

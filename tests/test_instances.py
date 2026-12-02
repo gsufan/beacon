@@ -120,6 +120,35 @@ def test_an_expired_lease_blocks_the_installation(hub_client, local):
         instance.check()
 
 
+def test_the_commercial_console_stops_when_the_subscription_ends(hub_client, local, monkeypatch):
+    from typer.testing import CliRunner
+    import core.cli as cli
+    monkeypatch.setattr(edition, "EDITION", "comercial")
+    monkeypatch.setenv("BEACON_HUB_PUBLIC_KEY", hub_client.hub.public_key)
+    reg = _register(hub_client)
+    instance.save_credentials(reg["instance_id"], reg["secret"], "http://hub")
+    with pytest.raises(instance.InstanceBlockedError, match="licencia"):
+        instance.check_console()  # registered, but without a license yet
+
+    _beat(hub_client, reg)
+    instance.check_console()
+
+    hub_client.hub.db.execute("UPDATE orgs SET period_end = ?", (time.time() - 60,))
+    assert _beat(hub_client, reg)["lease_exp"] > time.time()
+    instance.check()  # the lease alone is still valid: the API checks the license on each request
+    result = CliRunner().invoke(cli.app, ["space"])
+    assert result.exit_code == 1 and "licencia" in result.output
+
+    hub_client.hub.db.execute("UPDATE orgs SET period_end = ?", (time.time() + 86400,))
+    _beat(hub_client, reg)
+    instance.check_console()
+
+    state = instance.read_state()
+    instance._write_state({**state, "license": state["license"][:-4] + "AAAA"})
+    with pytest.raises(instance.InstanceBlockedError):
+        instance.check_console()
+
+
 def test_the_commercial_edition_does_not_serve_without_registration(local, monkeypatch):
     monkeypatch.setattr(edition, "EDITION", "comercial")
     with pytest.raises(instance.InstanceBlockedError, match="registrarse"):

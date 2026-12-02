@@ -92,7 +92,7 @@ def main(
     # serve starts anyway: the server itself blocks every route until an administrator registers the installation.
     if edition.is_commercial() and ctx.invoked_subcommand not in (None, "doctor", "serve"):
         try:
-            instance.check()
+            instance.check_console()
         except instance.InstanceBlockedError as e:
             console.print(f"[red]{e}[/red]")
             raise typer.Exit(1)

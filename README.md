@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🔦 Beacon
+<img src="site/icon.svg" alt="" width="112">
+
+# Beacon
 
 ### The developer support center
 
@@ -148,7 +150,7 @@ Beacon has two parts. **Beacon Local works on its own**; the Hub is added to wor
 |---|---|
 | 🔎 The right fragment is among the top 5 | **93%** on psf/requests · **95%** on Online Boutique |
 | ⏱️ Response time on a held-out repository (p90) | **5.2 s** and **5.1 s** in two runs |
-| ✍️ Correct content on that repository | **50%**, compared with 92% on the repository used to tune Beacon |
+| ✍️ Correct content on that repository | **50%**, compared with 83% on psf/requests, used to tune Beacon (37.5% had both correct content and a correct citation) |
 | 📦 Indexing 2,000 files | **5.2 min** |
 
 These are small question sets, measured with an 8 GB GPU: they are useful for comparing configurations, not as a guarantee. **Answers can contain errors, so check their sources.** [Method and all results →](docs/en/measured-quality.md)
