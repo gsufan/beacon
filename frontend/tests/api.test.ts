@@ -67,6 +67,18 @@ describe("api.listProjects (request wrapper)", () => {
 });
 
 describe("request(): manejo de errores", () => {
+  it("muestra los mensajes de validación en vez de [object Object]", async () => {
+    (fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      jsonResponse({ detail: [{ loc: ["body", "title"], msg: "String should have at least 3 characters" }] }, 422)
+    );
+    await expect(api.listProjects()).rejects.toMatchObject({ status: 422, message: "title: String should have at least 3 characters" });
+  });
+
+  it("marca cuando Beacon Hub no responde", async () => {
+    (fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(jsonResponse({ detail: "No se pudo contactar", hub_offline: true }, 503));
+    await expect(api.listProjects()).rejects.toMatchObject({ status: 503, hubOffline: true });
+  });
+
   it("lanza ApiError con el status y el detail del body cuando la respuesta no es ok", async () => {
     (fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
       jsonResponse({ detail: "Proyecto no encontrado" }, 404)

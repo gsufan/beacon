@@ -30,6 +30,43 @@ SESSION_TTL = 15 * 60
 LICENSE_LEASE = 7 * 86400
 INSTANCE_LEASE = 3 * 86400
 REFRESH_GRACE = 12 * 3600
+LOGIN_MAX_FAILURES = 5        # failed sign-ins per account within LOGIN_WINDOW before it is locked for a while
+LOGIN_WINDOW = 15 * 60
+LOGIN_LOCK = 5 * 60
+
+
+class LoginThrottle:
+    """Limits password guessing per account. Counted per email, not per address: a team's sign-ins all reach the Hub
+    from the same Beacon Local, so locking an address would lock the whole team. Kept in memory (one Hub process)."""
+
+    def __init__(self):
+        self._failures: dict = {}
+        self._locked: dict = {}
+
+    def wait(self, key: str) -> int:
+        """Seconds left in the lock of this account, or 0."""
+        left = int(self._locked.get(key, 0) - time.time())
+        return max(left, 0)
+
+    def failed(self, key: str) -> bool:
+        """Counts a failure; True if it just locked the account."""
+        now = time.time()
+        recent = [t for t in self._failures.get(key, []) if now - t < LOGIN_WINDOW] + [now]
+        if len(recent) >= LOGIN_MAX_FAILURES:
+            self._failures.pop(key, None)
+            self._locked[key] = now + LOGIN_LOCK
+            return True
+        self._failures[key] = recent
+        return False
+
+    def succeeded(self, key: str) -> None:
+        self._failures.pop(key, None)
+        self._locked.pop(key, None)
+
+
+def _locked_out(seconds: int) -> HTTPException:
+    minutes = max(1, -(-seconds // 60))
+    return HTTPException(429, f"Demasiados intentos fallidos. Espera {minutes} minuto{'s' if minutes > 1 else ''} e inténtalo de nuevo.")
 TRIAL_DAYS = 30
 # Graduated prices: each paid user costs the price of their band, so the total never drops as a team grows. The plan
 # (its support and deployment options) follows from the number of paid seats contracted.
@@ -236,6 +273,7 @@ class Heartbeat(BaseModel):
 def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
     app = FastAPI(title="Beacon Hub", docs_url="/api/docs", redoc_url=None)
     db = hub.db
+    throttle = LoginThrottle()
 
     def current(authorization: str = Header(default="")) -> dict:
         token = authorization.removeprefix("Bearer ").strip()
@@ -329,9 +367,15 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
 
     @app.post("/auth/login")
     def login(body: LoginBody):
-        user = db.one("SELECT * FROM users WHERE email = ? AND active = 1", (body.email.strip().lower(),))
+        email = body.email.strip().lower()
+        if wait := throttle.wait(email):
+            raise _locked_out(wait)
+        user = db.one("SELECT * FROM users WHERE email = ? AND active = 1", (email,))
         if not user or not verify_password(body.password, user["password_hash"]):
+            if throttle.failed(email) and user:
+                db.audit(user["org_id"], user, "inicio de sesión bloqueado", detail=f"{LOGIN_MAX_FAILURES} intentos fallidos")
             raise HTTPException(401, "Correo o contraseña incorrectos.")
+        throttle.succeeded(email)
         db.audit(user["org_id"], user, "inicio de sesión")
         return hub.session_response(user)
 
@@ -871,9 +915,14 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
 
     @app.post("/ops/login")
     def ops_login(body: LoginBody):
+        key = "ops:" + body.email.strip().lower()
+        if wait := throttle.wait(key):
+            raise _locked_out(wait)
         op = db.one("SELECT * FROM operators WHERE email = ?", (body.email.strip().lower(),))
         if not op or not verify_password(body.password, op["password_hash"]):
+            throttle.failed(key)
             raise HTTPException(401, "Correo o contraseña incorrectos.")
+        throttle.succeeded(key)
         token = sign_token(hub.key, {"typ": "operator", "sub": op["id"], "exp": int(time.time()) + OPERATOR_TTL})
         return {"session": token, "operator": {"name": op["name"], "email": op["email"]}}
 

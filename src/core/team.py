@@ -10,6 +10,7 @@ import logging
 import os
 import re
 import threading
+import time
 from dataclasses import dataclass
 from typing import Optional, Tuple
 
@@ -70,8 +71,29 @@ def hub_settings() -> Optional[HubSettings]:
     return HubSettings(url, key)
 
 
+# Offline mode: while the Hub does not answer, sessions it already signed keep working for a few hours, so an outage
+# of the Hub does not stop the team. Signing in, renewing roles and anything that goes through the Hub still need it.
+OFFLINE_GRACE = 8 * 3600
+_hub_down_since: Optional[float] = None
+
+
+def mark_hub(reachable: bool) -> None:
+    """Records the outcome of the last contact with the Hub (renewal, heartbeat or audit)."""
+    global _hub_down_since
+    if reachable:
+        _hub_down_since = None
+    elif _hub_down_since is None:
+        _hub_down_since = time.time()
+        logger.warning("Beacon Hub no responde: las sesiones vigentes se aceptan hasta %d horas más", OFFLINE_GRACE // 3600)
+
+
+def hub_offline() -> bool:
+    return _hub_down_since is not None
+
+
 def verify_session(settings: HubSettings, authorization: str) -> dict:
-    return verify_token(settings.public_key, authorization.removeprefix("Bearer ").strip(), "session")
+    leeway = OFFLINE_GRACE if hub_offline() else 0
+    return verify_token(settings.public_key, authorization.removeprefix("Bearer ").strip(), "session", leeway=leeway)
 
 
 def verify_license(settings: HubSettings, license_token: str, org_id: int) -> dict:
@@ -179,6 +201,10 @@ def report(settings: HubSettings, authorization: str, action: str, project_id: O
         try:
             httpx.post(f"{settings.url}/audit", json={"action": action, "project_id": project_id},
                        headers={"Authorization": authorization}, timeout=5)
+            mark_hub(True)
+        except httpx.TransportError:
+            mark_hub(False)
+            logger.warning("no se pudo registrar en el Hub: %s (%s)", action, project_id)
         except httpx.HTTPError:
             logger.warning("no se pudo registrar en el Hub: %s (%s)", action, project_id)
     threading.Thread(target=send, daemon=True).start()

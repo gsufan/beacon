@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { ApiError } from "../lib/api";
 import { hub, roleList, type InstanceStatus } from "../lib/hub";
 import { getRenewableSession, getSession, setSession, type SessionUser, type StoredSession } from "../lib/session";
 
@@ -10,6 +11,7 @@ interface AuthContextValue {
   instance: InstanceStatus | null;
   user: SessionUser | null;
   licenseExpired: boolean;
+  hubOffline: boolean; // the Hub does not answer: the current session keeps working for a few hours
   signIn: (s: StoredSession) => void;
   signOut: () => void;
   refresh: () => Promise<void>;
@@ -30,6 +32,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [instance, setInstance] = useState<InstanceStatus | null>(null);
   const [user, setUser] = useState<SessionUser | null>(() => getRenewableSession()?.user ?? null);
   const [licenseExpired, setLicenseExpired] = useState(false);
+  const [hubOffline, setHubOffline] = useState(false);
 
   const signIn = useCallback((s: StoredSession) => {
     setSession(s);
@@ -48,7 +51,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const s = await hub.refresh();
       setSession(s); // keeps the license warning: a refresh does not renew an expired license
       setUser(s.user);
-    } catch {
+      setHubOffline(false);
+    } catch (e) {
+      if (e instanceof ApiError && e.hubOffline) {
+        setHubOffline(true); // Beacon Local keeps accepting this session while the Hub is down
+        return;
+      }
       setSession(null); // deactivated, or the grace window passed: back to the login screen
       setUser(null);
     }
@@ -100,7 +108,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ mode, edition, instance, user, licenseExpired, signIn, signOut, refresh, reloadStatus, isAdmin, roleIn, rolesIn }}
+      value={{ mode, edition, instance, user, licenseExpired, hubOffline, signIn, signOut, refresh, reloadStatus, isAdmin, roleIn, rolesIn }}
     >
       {children}
     </AuthContext.Provider>

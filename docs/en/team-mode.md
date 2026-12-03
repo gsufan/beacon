@@ -23,7 +23,7 @@ Roles work like tags, as in Discord: a person may hold several in the same proje
 |---|---|
 | Developer | Ask the code, read the documentation, see their issues and the team's activity, use "Where do I start?", the implementation plan, "What should we test?" and the impact radius |
 | QA | Same as a developer; their main tool is "What should we test?" |
-| Support, Product and Observer | Ask and read the documentation; answers come in plain language, without code, with the reference files at the end |
+| Support, Product and Observer | Ask and read the documentation; answers come in plain language, without code (if the model writes code, the server removes it), with the reference files at the end |
 | Security | Ask, see the project's audit trail and the Overview |
 | Tech lead | What a developer can, plus correct and verify documentation and answers, and see the Overview |
 | Scrum Master | What a developer can, plus sync the project, see its audit trail and the Overview |
@@ -39,6 +39,14 @@ Administrators and anyone with at least one role that works with code take a sea
 Product or Observer are free and cannot use the code tools, a rule the server enforces. The license is signed by the Hub; if it expires, Beacon Local blocks queries and documentation until it is
 renewed (the customer portal stays available to the administrator). In the prototype the payment is simulated and recorded
 in the audit trail.
+
+### Sessions and Hub outages
+
+Each session lasts 15 minutes and the interface renews it with the Hub while it is open. If Beacon Local cannot reach
+the Hub, it accepts the sessions the Hub already signed for up to 8 more hours and the interface shows "No connection
+to Beacon Hub": the team keeps asking and reading the documentation. Signing in, changing tags, issues, Slack and
+verification need the Hub and come back when it answers; at that point, anyone who was removed can no longer get in.
+After 5 failed sign-ins with the same email, the Hub locks it for 5 minutes and records it in the audit trail.
 
 ## Board: Kanban, sprint backlog and product backlog
 

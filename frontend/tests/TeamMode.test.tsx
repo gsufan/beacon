@@ -93,6 +93,16 @@ describe("modo equipo", () => {
     expect(issues?.headers["X-Beacon-License"]).toBe("l.sig");
   });
 
+  it("si Beacon Hub no responde, conserva la sesión y lo avisa", async () => {
+    const s = sessionFor(false, { api: "developer" });
+    localStorage.setItem("beacon:session", JSON.stringify({ ...s, user: { ...s.user, exp: Math.floor(Date.now() / 1000) - 60 } }));
+    installFakeServer({ "POST /hub/auth/refresh": () => ({ status: 503, body: { detail: "No se pudo contactar al Beacon Hub", hub_offline: true } }) });
+    renderApp();
+    expect(await screen.findByText(/Sin conexión con Beacon Hub/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Hola, Diego" })).toBeInTheDocument();
+    expect(localStorage.getItem("beacon:session")).not.toBeNull();
+  });
+
   it("un desarrollador no ve Equipo ni Configuración", async () => {
     localStorage.setItem("beacon:session", JSON.stringify(sessionFor(false, { api: "developer" })));
     renderApp();

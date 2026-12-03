@@ -31,6 +31,7 @@ from core.engine.backends import (
 )
 from core.engine.chroma_utils import read_index_version
 from core.engine.indexer import IndexModelMismatchError
+from core.engine import prompting
 from core.engine.embeddings import embed_query
 from core.engine.rag_engine import RAGEngine
 from core.engine.retrieval import KNOWLEDGE_TYPES, RetrievedChunk
@@ -246,8 +247,11 @@ if os.environ.get("BEACON_STUDY") == "1":
     app.include_router(_study_router)
 
 
+QUESTION_MAX = 4000  # longer texts (a pasted file) only dilute the search and overflow the model's context
+
+
 class QueryRequest(BaseModel):
-    question: str = Field(..., min_length=3)
+    question: str = Field(..., min_length=3, max_length=QUESTION_MAX)
     top_k: int = Field(default=5, ge=1, le=20)
     language: str = Field(default="es", pattern="^(es|en)$")
     plain: bool = False  # explain without code (forced for support, product and observer roles)
@@ -364,7 +368,11 @@ async def hub_proxy(path: str, request: Request):
             res = await client.request(request.method, f"{url}/{path}", params=request.query_params,
                                        content=await request.body(), headers=headers)
     except httpx.HTTPError as e:
-        raise HTTPException(status_code=503, detail=f"No se pudo contactar al Beacon Hub: {e}")
+        team.mark_hub(False)
+        return JSONResponse({"detail": f"No se pudo contactar al Beacon Hub: {e}", "hub_offline": True}, status_code=503)
+    team.mark_hub(res.status_code < 500)
+    if res.status_code >= 500:
+        return JSONResponse({"detail": "Beacon Hub no está disponible en este momento.", "hub_offline": True}, status_code=503)
     try:
         body = res.json()
     except ValueError:
@@ -422,6 +430,7 @@ def query(project_id: str, req: QueryRequest, request: Request):
     except Exception:  # noqa: BLE001 - the usage log must never break an answer
         logger.warning("no se pudo registrar el uso del proyecto %s", project_id)
     if plain:
+        out["answer"] = prompting.strip_code(out["answer"], req.language)
         for source in out["sources"]:
             source["code"] = ""
     return {**out, "verified": verified, "plain": plain, "knowledge": [{"kind": s["chunk_type"], "label": s["name"]} for s in used]}

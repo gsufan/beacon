@@ -1,5 +1,6 @@
 """Prompts of the RAG engine: system rules, the context block and the fit to the model window."""
 
+import re
 from typing import List
 
 from core.engine.llm import LLM_MAX_ANSWER_TOKENS, estimate_tokens, prompt_budget_tokens
@@ -104,3 +105,27 @@ def fit_to_budget(question: str, system: str, chunks: List[RetrievedChunk], num_
         kept.append(chunk)
         used += cost
     return kept
+
+
+_FENCED = re.compile(r"```.*?(?:```|\Z)", re.DOTALL)
+_CODE_LINE = re.compile(r"^\s*(def |class |import |from \S+ import |@\w|return\b|async def |function |const |let |var |public |private )")
+_INLINE = re.compile(r"`[^`\n]+`")  # paired left to right, so the prose between two snippets is never taken as one
+INLINE_MAX = 60
+CODE_OMITTED = {"es": "[Código omitido: tu rol no muestra código.]", "en": "[Code omitted: your role does not show code.]"}
+
+
+def strip_code(answer: str, language: str = "es") -> str:
+    """Removes code from an answer for roles that do not see code. The model is asked to avoid it, but does not always
+    comply, so the server enforces it: fenced blocks, lines that start like code and long inline snippets."""
+    notice = CODE_OMITTED.get(language, CODE_OMITTED["es"])
+    text = _FENCED.sub(notice, answer)
+    lines, previous = [], None
+    for line in text.split("\n"):
+        if _CODE_LINE.match(line):
+            if previous != notice:
+                lines.append(notice)
+            previous = notice
+            continue
+        lines.append(line)
+        previous = line
+    return _INLINE.sub(lambda m: notice if len(m.group()) > INLINE_MAX else m.group(), "\n".join(lines))

@@ -135,6 +135,17 @@ function LicenseBanner() {
   );
 }
 
+function HubOfflineBanner() {
+  const { t } = useLanguage();
+  const { hubOffline } = useAuth();
+  if (!hubOffline) return null;
+  return (
+    <div role="status" className="border-b border-graph-line bg-graph-bg px-6 py-2.5 text-sm text-graph-ink">
+      {t("hub_offline")}
+    </div>
+  );
+}
+
 function Shell() {
   const { mode, user, isAdmin, instance } = useAuth();
   if (mode === "loading") return <div className="h-screen bg-ground" />;
@@ -147,6 +158,7 @@ function Shell() {
         <Sidebar />
         <main className="min-w-0 flex-1 overflow-y-auto">
           <LicenseBanner />
+          {team && <HubOfflineBanner />}
           {team && <InstanceRegisterBanner />}
           <Routes>
             <Route path="/" element={team ? <Work /> : <Chat />} />

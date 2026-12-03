@@ -23,7 +23,7 @@ Los roles funcionan como etiquetas, igual que en Discord: una persona puede tene
 |---|---|
 | Desarrollador | Preguntar al código, leer la documentación, ver sus issues y la actividad del equipo, usar «¿Por dónde empiezo?», el plan de implementación, «¿Qué probar?» y el radio de impacto |
 | QA | Lo mismo que el desarrollador; su herramienta principal es «¿Qué probar?» |
-| Soporte, Producto y Observador | Preguntar y leer la documentación; las respuestas llegan en lenguaje simple, sin código, con los archivos de referencia al final |
+| Soporte, Producto y Observador | Preguntar y leer la documentación; las respuestas llegan en lenguaje simple, sin código (si el modelo escribe código, el servidor lo quita), con los archivos de referencia al final |
 | Seguridad | Preguntar, ver la auditoría del proyecto y el Panorama |
 | Líder técnico | Lo del desarrollador, corregir y verificar la documentación y las respuestas, y ver el Panorama |
 | Scrum Master | Lo del desarrollador, sincronizar el proyecto, ver su auditoría y el Panorama |
@@ -39,6 +39,15 @@ cupo los administradores y quienes tienen al menos un rol que trabaja con códig
 u Observador no tienen costo y no pueden usar las herramientas de código, regla que aplica el servidor. La licencia viaja firmada por el Hub; si vence, Beacon Local bloquea las consultas y la documentación
 hasta renovarla (el portal de clientes sigue disponible para el administrador). En el prototipo, el pago es simulado y
 queda registrado en la auditoría.
+
+### Sesiones y caídas del Hub
+
+Cada sesión dura 15 minutos y la interfaz la renueva con el Hub mientras está abierta. Si Beacon Local no logra
+contactar al Hub, acepta las sesiones que este ya firmó hasta 8 horas más y la interfaz avisa «Sin conexión con Beacon
+Hub»: el equipo sigue preguntando y leyendo la documentación. Iniciar sesión, cambiar etiquetas, las issues, Slack y
+la verificación necesitan al Hub y vuelven cuando responde; en ese momento, quien fue dado de baja deja de entrar.
+Tras 5 intentos fallidos de inicio de sesión con el mismo correo, el Hub lo bloquea 5 minutos y lo registra en la
+auditoría.
 
 ## Tablero: Kanban, sprint backlog y product backlog
 

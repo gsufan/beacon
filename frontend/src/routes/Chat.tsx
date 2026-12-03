@@ -418,6 +418,7 @@ export default function Chat() {
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) ask(question);
               }}
               rows={2}
+              maxLength={4000}
               disabled={loading || !projectId}
               placeholder={t("chat_placeholder")}
               className="w-full resize-none bg-transparent text-[15px] outline-none placeholder:text-muted disabled:opacity-60"

@@ -18,7 +18,7 @@ from typing import Optional
 import httpx
 
 from core import config as _config
-from core import edition
+from core import edition, team
 from core.projects import DATA_ROOT
 from hub.security import InvalidTokenError, verify_token
 
@@ -100,8 +100,13 @@ def heartbeat(hub_url: str, public_key: str, version: str = "") -> Optional[dict
     creds = credentials()
     if not creds:
         return None
-    res = httpx.post(f"{hub_url}/instances/heartbeat", json={"instance_id": creds["id"], "secret": creds["secret"], "version": version},
-                     timeout=10)
+    try:
+        res = httpx.post(f"{hub_url}/instances/heartbeat", json={"instance_id": creds["id"], "secret": creds["secret"], "version": version},
+                         timeout=10)
+    except httpx.TransportError:
+        team.mark_hub(False)
+        raise
+    team.mark_hub(res.status_code < 500)
     res.raise_for_status()
     body = res.json()
     return apply_status(body["status"], body.get("license"), public_key)

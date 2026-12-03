@@ -17,10 +17,25 @@ import { sessionHeaders } from "./session";
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  hubOffline: boolean;
+  constructor(status: number, message: string, hubOffline = false) {
     super(message);
     this.status = status;
+    this.hubOffline = hubOffline;
   }
+}
+
+// FastAPI validation errors arrive as a list of {loc, msg}; show their messages instead of "[object Object]".
+export function errorText(detail: unknown, fallback: string): string {
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    const msgs = detail.map((d) => {
+      const field = Array.isArray(d?.loc) ? d.loc[d.loc.length - 1] : "";
+      return d?.msg ? (field ? `${field}: ${d.msg}` : String(d.msg)) : "";
+    }).filter(Boolean);
+    if (msgs.length) return msgs.join("; ");
+  }
+  return fallback;
 }
 
 const API_KEY_STORAGE_KEY = "beacon:apiKey";
@@ -49,7 +64,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     // Team mode: an expired or rejected session sends the person back to the login screen.
     if (res.status === 401 && sessionHeaders().Authorization) window.dispatchEvent(new Event("beacon:session-expired"));
     if (res.status === 402) window.dispatchEvent(new Event("beacon:license-expired"));
-    throw new ApiError(res.status, body.detail ?? res.statusText);
+    throw new ApiError(res.status, errorText(body.detail, res.statusText), Boolean(body.hub_offline));
   }
   if (res.status === 204) return undefined as T;
   return res.json();
