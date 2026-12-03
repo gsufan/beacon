@@ -113,13 +113,18 @@ class RAGEngine:
     def ask(
         self, question: str, top_k: int = DEFAULT_TOP_K, expand_call_graph: bool = True, language: str = "es",
         max_seconds: Optional[float] = None, should_stop: Optional[Callable[[], bool]] = None, plain: bool = False,
+        knowledge: Optional[Callable[[List[RetrievedChunk]], List[RetrievedChunk]]] = None,
     ) -> RAGResponse:
+        """`knowledge`, given the retrieved chunks, returns what the team verified or decided about that code; it goes
+        first in the context."""
         with priority.query():  # background documentation yields the model server meanwhile
-            return self._ask(question, top_k, expand_call_graph, language, max_seconds, should_stop, plain)
+            return self._ask(question, top_k, expand_call_graph, language, max_seconds, should_stop, plain, knowledge)
 
-    def _ask(self, question, top_k, expand_call_graph, language, max_seconds, should_stop, plain=False) -> RAGResponse:
+    def _ask(self, question, top_k, expand_call_graph, language, max_seconds, should_stop, plain=False, knowledge=None) -> RAGResponse:
         chunks, general = self._context(question, top_k, expand_call_graph)
-        system = prompting.system_prompt(language, general, plain)
+        extra = knowledge(chunks) if knowledge else []
+        chunks = extra + chunks
+        system = prompting.system_prompt(language, general, plain, bool(extra))
         chunks = prompting.fit_to_budget(question, system, chunks, self.ai_config.llm_num_ctx)
         result = chat(self.backend, self.ai_config.llm_model, system, prompting.build_prompt(question, chunks, plain),
                       self.ai_config.llm_num_ctx, max_tokens=prompting.ANSWER_RESERVE_TOKENS,

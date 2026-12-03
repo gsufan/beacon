@@ -7,6 +7,23 @@ import { ApiError, request } from "../lib/api";
 import type { QueryResponse, VerifiedMatch } from "../lib/types";
 import { primaryButton, secondaryButton } from "../lib/ui";
 
+// What the team verified or decided that the model was given for this answer.
+export function KnowledgeUsed({ items }: { items: NonNullable<QueryResponse["knowledge"]> }) {
+  const { t } = useLanguage();
+  if (items.length === 0) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-1.5 text-xs text-ink-2">
+      <BadgeCheck size={13} className="text-[var(--c4)]" aria-hidden="true" />
+      {t("chat_knowledge_used")}
+      {items.map((k, i) => (
+        <span key={i} className="rounded-full bg-[var(--c4-tint)] px-2 py-px">
+          {t(`knowledge_kind_${k.kind}` as "knowledge_kind_decision")} · {k.label}
+        </span>
+      ))}
+    </p>
+  );
+}
+
 // An answer a tech lead already verified for a similar question, shown before the model's answer.
 export function VerifiedCard({ match }: { match: VerifiedMatch }) {
   const { t, language } = useLanguage();

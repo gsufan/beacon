@@ -286,12 +286,41 @@ export interface KnowledgeModule {
   tests: number;
   experts: { name: string; commits: number }[];
   last: string | null;
+  /** Files of the module with verified knowledge. */
+  verified?: number;
+  /** Known by one person and with nothing verified. */
+  unprotected?: boolean;
 }
 
 export interface KnowledgeMap {
   modules: KnowledgeModule[];
   project_bus_factor: number;
   people: number;
+  unprotected?: number;
+}
+
+export interface KnowledgeStats {
+  answers: number;
+  answers_pending: number;
+  docs: number;
+  docs_verified: number;
+  docs_pending: number;
+  reuses: number;
+  answers_reused: number;
+  queue: number;
+  rechecks: number;
+  median_review_hours: number | null;
+  decisions: number;
+}
+
+export interface Decision {
+  id: string;
+  ts: number;
+  title: string;
+  why: string;
+  link: string;
+  files: string[];
+  author: string;
 }
 
 export interface SprintSummary {
@@ -491,6 +520,11 @@ export const hub = {
     request<{ status: string }>(`/projects/${projectId}/feedback/${id}/resolve`, { method: "POST", ...json({ outcome }) }),
   verifyAnswer: (projectId: string, body: { question: string; answer: string; sources: unknown[]; corrected: boolean }) =>
     request<unknown>(`/projects/${projectId}/answers/verify`, { method: "POST", ...json(body) }),
+  knowledgeStats: (projectId: string) => request<KnowledgeStats>(`/projects/${projectId}/knowledge/stats`),
+  decisions: (projectId: string) => request<{ decisions: Decision[] }>(`/projects/${projectId}/decisions`),
+  addDecision: (projectId: string, body: { title: string; why: string; link: string; files: string[] }) =>
+    request<Decision>(`/projects/${projectId}/decisions`, { method: "POST", ...json(body) }),
+  deleteDecision: (projectId: string, id: string) => request<{ status: string }>(`/projects/${projectId}/decisions/${id}`, { method: "DELETE" }),
   verifiedAnswers: (projectId: string) => request<{ answers: VerifiedAnswerItem[] }>(`/projects/${projectId}/answers`),
   deleteVerifiedAnswer: (projectId: string, id: string) => request<{ status: string }>(`/projects/${projectId}/answers/${id}`, { method: "DELETE" }),
   startIssue: (projectId: string, ref: string, language: string) =>

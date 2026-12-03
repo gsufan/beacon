@@ -58,6 +58,8 @@ export interface QueryResponse {
   sources: SourceItem[];
   verified?: VerifiedMatch | null;
   plain?: boolean;
+  /** What the team verified or decided that the model was given as context. */
+  knowledge?: { kind: "verified_answer" | "verified_doc" | "decision"; label: string }[];
 }
 
 export interface DocsTreeResponse {

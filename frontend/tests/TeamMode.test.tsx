@@ -216,6 +216,59 @@ describe("modo equipo", () => {
     expect(screen.getByText("Ana Rojas")).toBeInTheDocument();
   });
 
+  it("el líder técnico ve qué conocimiento depende de una sola persona, cómo crece lo verificado y registra decisiones", async () => {
+    localStorage.setItem("beacon:session", JSON.stringify(sessionFor(false, { api: "tech_lead" })));
+    let saved: unknown[] = [];
+    installFakeServer({
+      "POST /hub/auth/refresh": () => ({ body: sessionFor(false, { api: "tech_lead" }) }),
+      "GET /projects/api/knowledge": () => ({ body: { project_bus_factor: 1, people: 3, unprotected: 1, modules: [
+        { module: "src/auth", files: 4, commits: 20, people: 2, bus_factor: 1, risk: "alto", tests: 1, verified: 0, unprotected: true,
+          experts: [{ name: "Ana Rojas", commits: 18 }], last: null }] } }),
+      "GET /projects/api/answers": () => ({ body: { answers: [] } }),
+      "GET /projects/api/knowledge/stats": () => ({ body: { answers: 3, answers_pending: 1, docs: 10, docs_verified: 4, docs_pending: 0,
+        reuses: 7, answers_reused: 2, queue: 1, rechecks: 1, median_review_hours: 5.5, decisions: 2 } }),
+      "GET /projects/api/decisions": () => ({ body: { decisions: saved } }),
+      "POST /projects/api/decisions": (_u, init) => {
+        const body = JSON.parse(String(init?.body));
+        saved = [{ id: "d1", ts: Date.now() / 1000, link: "", author: "Diego Dev", ...body }];
+        return { status: 201, body: saved[0] };
+      },
+    });
+    const user = userEvent.setup();
+    renderApp("/panorama");
+    expect(await screen.findByText(/1 módulos dependen de una sola persona/)).toBeInTheDocument();
+    expect(screen.getByText("una persona, nada verificado")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: /Respuestas verificadas/ }));
+    expect(await screen.findByText("Cómo crece el conocimiento del equipo")).toBeInTheDocument();
+    expect(screen.getByText("4 de 10")).toBeInTheDocument();
+    expect(screen.getByText("5.5 h")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: /Decisiones/ }));
+    await user.type(await screen.findByLabelText("Qué se decidió"), "Sesiones sin estado");
+    await user.type(screen.getByLabelText("Por qué"), "Para escalar horizontalmente.");
+    await user.type(screen.getByLabelText(/Archivos o carpetas/), "src/auth, src/tokens.py");
+    await user.click(screen.getByRole("button", { name: "Registrar decisión" }));
+    expect(await screen.findByText("Sesiones sin estado")).toBeInTheDocument();
+    const sent = calls.find((c) => c.method === "POST" && c.path === "/projects/api/decisions")?.body as { files: string[] };
+    expect(sent.files).toEqual(["src/auth", "src/tokens.py"]);
+  });
+
+  it("la respuesta dice qué conocimiento del equipo usó", async () => {
+    localStorage.setItem("beacon:session", JSON.stringify(sessionFor(false, { api: "developer" })));
+    installFakeServer({
+      "POST /projects/api/query": () => ({ body: { answer: "El login no guarda estado.", sources: [],
+        knowledge: [{ kind: "decision", label: "Sesiones sin estado" }, { kind: "verified_answer", label: "¿Dónde está el login?" }] } }),
+    });
+    const user = userEvent.setup();
+    renderApp("/chat");
+    await user.type(await screen.findByPlaceholderText(/./, { selector: "textarea" }), "¿Cómo funciona el login?");
+    await user.keyboard("{Control>}{Enter}{/Control}");
+    expect(await screen.findByText("Usó conocimiento del equipo:")).toBeInTheDocument();
+    expect(screen.getByText("decisión · Sesiones sin estado")).toBeInTheDocument();
+    expect(screen.getByText("respuesta verificada · ¿Dónde está el login?")).toBeInTheDocument();
+  });
+
   it("Soporte recibe las respuestas sin código: la opción viene marcada y no se puede quitar", async () => {
     localStorage.setItem("beacon:session", JSON.stringify(sessionFor(false, { api: "support" })));
     installFakeServer({

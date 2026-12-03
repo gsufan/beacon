@@ -22,6 +22,7 @@ from core import feedback
 from hub.security import InvalidTokenError, verify_token
 
 ANSWER_MATCH = 0.86  # cosine similarity between questions for a verified answer to be offered
+RELATED_MATCH = 0.75  # lower bar for a verified answer to be given to the model as context
 
 
 def digest(text: str) -> str:
@@ -163,7 +164,78 @@ def offer(project_dir: Path, repo_path: str, question_embedding: list, public_ke
     if m and m["stale_files"]:
         feedback.recheck(project_dir, m["question"], m["answer"], m["sources"], m["stale_files"])
         return None
+    if m:
+        _count_reuse(project_dir, m["id"])
     return m
+
+
+def recheck_stale(project_dir: Path, repo_path: str) -> int:
+    """After a sync: every verified answer whose cited code changed goes back to the tech lead's queue right away,
+    without waiting for someone to ask something similar."""
+    n = 0
+    for item in _load(answers_path(project_dir), []):
+        stale = stale_files(item, repo_path)
+        if stale and feedback.recheck(project_dir, item["question"], item["answer"], item.get("sources", []), stale):
+            n += 1
+    return n
+
+
+def related(project_dir: Path, repo_path: str, question_embedding: list, public_key: Optional[str],
+            min_similarity: float = RELATED_MATCH, limit: int = 2) -> list:
+    """Verified answers related to this question, still valid and current, for the model to use as context."""
+    scored = []
+    for item in _load(answers_path(project_dir), []):
+        s = _cos(question_embedding, item.get("embedding") or [])
+        if s >= min_similarity and _valid_answer(item, public_key) and not stale_files(item, repo_path):
+            scored.append((s, item))
+    scored.sort(key=lambda x: -x[0])
+    return [{"id": i["id"], "question": i["question"], "answer": i["answer"], "reviewer": i["reviewer"]} for _, i in scored[:limit]]
+
+
+# ---------------------------------------------------------------- how verified knowledge grows
+def stats_path(project_dir: Path) -> Path:
+    return _file(project_dir, "knowledge_stats.json")
+
+
+def _count_reuse(project_dir: Path, answer_id: str) -> None:
+    data = _load(stats_path(project_dir), {"reuses": {}})
+    data["reuses"][answer_id] = data["reuses"].get(answer_id, 0) + 1
+    data["last_reuse"] = time.time()
+    try:
+        _save(stats_path(project_dir), data)
+    except OSError:
+        pass  # a statistic must never break an answer
+
+
+def current_answers(project_dir: Path, repo_path: str, public_key: Optional[str]) -> list:
+    return [a for a in list_answers(project_dir, repo_path, public_key) if a["valid"] and not a["stale_files"]]
+
+
+def answer_files(project_dir: Path, repo_path: str, public_key: Optional[str]) -> set:
+    """Files that some current verified answer explains."""
+    ids = {a["id"] for a in current_answers(project_dir, repo_path, public_key)}
+    return {f for i in _load(answers_path(project_dir), []) if i["id"] in ids for f in i.get("files", {})}
+
+
+def stats(project_dir: Path, repo_path: str, doc_reviews: dict, public_key: Optional[str]) -> dict:
+    """How much verified knowledge the project has, how much it is reused and how fast the tech lead reviews it."""
+    answers = list_answers(project_dir, repo_path, public_key)
+    current = [a for a in answers if a["valid"] and not a["stale_files"]]
+    reuses = _load(stats_path(project_dir), {"reuses": {}})["reuses"]
+    items = feedback._load(project_dir)
+    waits = sorted(i["resolved_ts"] - i["ts"] for i in items if i["status"] == "verified" and i.get("resolved_ts"))
+    return {
+        "answers": len(current),
+        "answers_pending": sum(1 for a in answers if a["stale_files"]),
+        "docs": len(doc_reviews),
+        "docs_verified": sum(1 for s in doc_reviews.values() if s == "verified"),
+        "docs_pending": sum(1 for s in doc_reviews.values() if s == "pending"),
+        "reuses": sum(reuses.values()),
+        "answers_reused": sum(1 for a in current if reuses.get(a["id"])),
+        "queue": sum(1 for i in items if i["status"] == "open"),
+        "rechecks": sum(1 for i in items if i.get("recheck")),
+        "median_review_hours": round(waits[len(waits) // 2] / 3600, 1) if waits else None,
+    }
 
 
 def list_answers(project_dir: Path, repo_path: str, public_key: Optional[str]) -> list:

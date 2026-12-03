@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from core import assist, devtools, edition, expertise, feedback, follows, insight, instance, onboarding, paths, review, services, storage, team, verification
+from core import assist, decisions, devtools, edition, expertise, feedback, follows, insight, instance, onboarding, paths, review, services, storage, team, verification
 from core.config import (
     InvalidProjectIdError,
     ProjectAlreadyExistsError,
@@ -33,6 +33,7 @@ from core.engine.chroma_utils import read_index_version
 from core.engine.indexer import IndexModelMismatchError
 from core.engine.embeddings import embed_query
 from core.engine.rag_engine import RAGEngine
+from core.engine.retrieval import KNOWLEDGE_TYPES, RetrievedChunk
 from core.monitor import ModelMonitor
 from core.project_lock import ProjectBusyError
 from core.projects import InvalidRepoUrlError, ProjectNotFoundError, get_project, list_projects
@@ -268,6 +269,7 @@ class QueryResponse(BaseModel):
     sources: list[SourceItem]
     verified: Optional[dict] = None
     plain: bool = False
+    knowledge: list[dict] = []  # what the team verified or decided that the answer was given as context
 
 
 class AIProviderUpdate(BaseModel):
@@ -390,17 +392,22 @@ def query(project_id: str, req: QueryRequest, request: Request):
     plain = req.plain or team.plain_language(getattr(request.state, "user", None), project_id)
     if engine.collection.count() == 0:
         raise HTTPException(status_code=409, detail=f"El índice de '{project_id}' está vacío. Corre 'beacon sync {project_id}' primero.")
-    verified = None
+    verified = emb = None
     key = _hub_public_key()
-    if key and not plain:  # verified answers are technical
+    try:
+        project = get_project(project_id)
+    except ProjectNotFoundError:
+        project = None  # an engine without a registered project answers from the code alone
+    if key and not plain and project:  # verified answers are technical
         try:
             emb = embed_query(engine.backend, engine.ai_config.embedding_model, req.question)
-            project = get_project(project_id)
             verified = verification.offer(Path(project.docs_dir).parent, project.repo_path, emb, key)
         except Exception:  # noqa: BLE001 - a verified answer is a bonus; the normal answer must not fail because of it
             logger.exception("búsqueda de respuestas verificadas falló")
+    knowledge = _knowledge_context(project, key, emb) if project and not plain else None
     try:
-        result = engine.ask(req.question, top_k=req.top_k, language=req.language, plain=plain)
+        extra = {"knowledge": knowledge} if knowledge else {}
+        result = engine.ask(req.question, top_k=req.top_k, language=req.language, plain=plain, **extra)
     except _DOMAIN_ERRORS:
         raise
     except (BackendUnavailableError, ConnectionError, httpx.TransportError):
@@ -408,6 +415,8 @@ def query(project_id: str, req: QueryRequest, request: Request):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error en el motor RAG: {e}")
     out = result.to_dict()
+    used = [s for s in out["sources"] if s["chunk_type"] in KNOWLEDGE_TYPES]
+    out["sources"] = [s for s in out["sources"] if s["chunk_type"] not in KNOWLEDGE_TYPES]
     try:
         insight.record_usage(Path(get_project(project_id).docs_dir).parent, out["sources"], out["answer"])
     except Exception:  # noqa: BLE001 - the usage log must never break an answer
@@ -415,7 +424,45 @@ def query(project_id: str, req: QueryRequest, request: Request):
     if plain:
         for source in out["sources"]:
             source["code"] = ""
-    return {**out, "verified": verified, "plain": plain}
+    return {**out, "verified": verified, "plain": plain, "knowledge": [{"kind": s["chunk_type"], "label": s["name"]} for s in used]}
+
+
+KNOWLEDGE_CHARS = 1500  # per block, so team knowledge never crowds out the code
+
+
+def _clip(text: str) -> str:
+    text = text.strip()
+    return text if len(text) <= KNOWLEDGE_CHARS else text[:KNOWLEDGE_CHARS].rstrip() + "…"
+
+
+def _knowledge_context(project, key: Optional[str], emb: Optional[list]):
+    """What the team verified or decided about the question and the retrieved code, as context for the model: related
+    verified answers, verified documents of the retrieved files and decisions that affect them."""
+    project_dir, docs_dir = Path(project.docs_dir).parent, Path(project.docs_dir)
+
+    def build(chunks: list) -> list:
+        out = []
+        try:
+            if key and emb is not None:
+                for a in verification.related(project_dir, project.repo_path, emb, key):
+                    out.append(RetrievedChunk(f"conocimiento verificado: respuesta revisada por {a['reviewer']}", "verified_answer",
+                                              a["question"][:160], 0, 0, f"Pregunta: {a['question']}\nRespuesta: {_clip(a['answer'])}", -1.0))
+            files = list(dict.fromkeys(c.file_path for c in chunks if c.chunk_type not in ("overview",) + KNOWLEDGE_TYPES))
+            if key:
+                docs = 0
+                for f in files[:6]:
+                    if docs < 2 and verification.doc_status(project_dir, docs_dir, f, key)["status"] == "verified":
+                        text = (docs_dir / f"{f}.md").read_text(encoding="utf-8")
+                        out.append(RetrievedChunk(f"conocimiento verificado: documentación de {f}", "verified_doc", f, 0, 0, _clip(text), -1.0))
+                        docs += 1
+            for d in decisions.for_files(project_dir, files):
+                body = f"Porqué: {_clip(d['why'])}\nArchivos: {', '.join(d['files'])}" + (f"\nEnlace: {d['link']}" if d["link"] else "")
+                out.append(RetrievedChunk(f"decisión del equipo: {d['title']}", "decision", d["title"], 0, 0, body, -1.0))
+        except Exception:  # noqa: BLE001 - team knowledge is a bonus; the answer must not fail because of it
+            logger.exception("no se pudo reunir el conocimiento del equipo")
+        return out
+
+    return build
 
 
 class StartIssueRequest(BaseModel):
@@ -737,10 +784,64 @@ def onboarding_route(project_id: str, body: OnboardingRequest):
 @app.get("/projects/{project_id}/knowledge")
 def knowledge(project_id: str, depth: int = 2):
     """Who knows each module and its bus factor, from the git history (names and counts only)."""
+    project = get_project(project_id)
+    depth = max(1, min(depth, 4))
     try:
-        return insight.knowledge_map(get_project(project_id).repo_path, max(1, min(depth, 4)))
+        km = insight.knowledge_map(project.repo_path, depth)
     except git.GitError as e:
         raise HTTPException(status_code=409, detail=f"No se pudo leer el historial de git del proyecto: {e}")
+    key = _hub_public_key()
+    verified = {f for f, s in _doc_reviews(project, key).items() if s == "verified"}
+    verified |= verification.answer_files(Path(project.docs_dir).parent, project.repo_path, key)
+    return insight.protect(km, verified, depth)
+
+
+@app.get("/projects/{project_id}/knowledge/stats")
+def knowledge_stats(project_id: str):
+    """How much verified knowledge the project has and how much it is reused."""
+    project = get_project(project_id)
+    key = _hub_public_key()
+    project_dir = Path(project.docs_dir).parent
+    data = verification.stats(project_dir, project.repo_path, _doc_reviews(project, key), key)
+    return {**data, "decisions": len(decisions.list_all(project_dir))}
+
+
+class DecisionCreate(BaseModel):
+    title: str = Field(..., min_length=3, max_length=200)
+    why: str = Field(..., min_length=3, max_length=4000)
+    link: str = Field("", max_length=500)
+    files: list[str] = Field(default_factory=list, max_length=50)
+
+
+@app.get("/projects/{project_id}/decisions")
+def list_decisions(project_id: str):
+    return {"decisions": decisions.list_all(Path(get_project(project_id).docs_dir).parent)}
+
+
+@app.post("/projects/{project_id}/decisions", status_code=201)
+def add_decision(project_id: str, body: DecisionCreate, request: Request):
+    """Records why something was decided, with the issue or pull request and the files it affects."""
+    user = getattr(request.state, "user", None) or {}
+    try:
+        return decisions.add(Path(get_project(project_id).docs_dir).parent, body.title, body.why, body.files, body.link,
+                             user.get("name", ""))
+    except decisions.InvalidDecisionError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.delete("/projects/{project_id}/decisions/{decision_id}")
+def delete_decision(project_id: str, decision_id: str):
+    if not decisions.remove(Path(get_project(project_id).docs_dir).parent, decision_id):
+        raise HTTPException(status_code=404, detail="Decisión no encontrada.")
+    return {"status": "ok"}
+
+
+def _doc_reviews(project, key: Optional[str]) -> dict:
+    """Review status of every generated document: draft, verified or pending."""
+    docs_dir = Path(project.docs_dir)
+    files = [p.relative_to(docs_dir).as_posix()[: -len(".md")] for p in docs_dir.rglob("*.md")
+             if not p.name.endswith(".draft.md") and p.name != "OVERVIEW.md"] if docs_dir.exists() else []
+    return {f: verification.doc_status(docs_dir.parent, docs_dir, f, key)["status"] for f in files}
 
 
 @app.get("/projects/{project_id}/summary")
@@ -757,11 +858,7 @@ def project_insights(project_id: str):
     """Documentation gaps and the radar of code that is hard to understand, from the anonymous usage per module."""
     project = get_project(project_id)
     docs_dir = Path(project.docs_dir)
-    key = _hub_public_key()
-    files = [p.relative_to(docs_dir).as_posix()[: -len(".md")] for p in docs_dir.rglob("*.md")
-             if not p.name.endswith(".draft.md") and p.name != "OVERVIEW.md"] if docs_dir.exists() else []
-    reviews = {f: verification.doc_status(docs_dir.parent, docs_dir, f, key)["status"] for f in files}
-    return insight.insights(docs_dir.parent, docs_dir, reviews)
+    return insight.insights(docs_dir.parent, docs_dir, _doc_reviews(project, _hub_public_key()))
 
 
 @app.get("/projects/{project_id}/experts")

@@ -87,6 +87,24 @@ Beacon la ofrece primero a quien pregunte algo parecido y cierra las valoracione
 se puede descartar una valoración. Cada Beacon Local guarda las suyas, así que la cola reúne las de quienes usan el
 mismo servidor.
 
+## Conocimiento del equipo
+
+Lo que el equipo verifica o decide se acumula y Beacon lo usa al responder:
+
+- **Contexto para la IA.** Además del código, el modelo recibe las respuestas verificadas parecidas a la pregunta, la
+  documentación verificada de los archivos encontrados y las decisiones del equipo sobre esos archivos. Debajo de la
+  respuesta, «Usó conocimiento del equipo» dice qué recibió. Si el código lo contradice, manda el código. No se usa
+  para respuestas en lenguaje simple.
+- **Vigencia.** Al sincronizar un commit, cada respuesta verificada cuyo código citado cambió deja de ofrecerse y vuelve
+  a Panorama > Valoraciones con el motivo; un documento verificado queda pendiente cuando la IA escribe un borrador
+  nuevo. Si el líder técnico la descarta, no se le vuelve a pedir.
+- **Decisiones.** En Panorama > Decisiones, quien trabaja con código registra qué se decidió, por qué, el enlace a la
+  issue o al pull request y los archivos o carpetas que afecta. Solo quien verifica puede quitarlas.
+- **Cómo crece.** Panorama > Respuestas verificadas muestra respuestas vigentes, veces que se reutilizaron, documentos
+  verificados, decisiones, lo pendiente por cambios de código, la cola del líder técnico y la mediana de revisión.
+- **Conocimiento en una sola persona.** Panorama > Conocimiento marca los módulos que conoce una sola persona y no tienen
+  nada verificado.
+
 ## Integraciones del equipo
 
 Se configuran en el portal de clientes del Hub, en Integraciones (solo el administrador); las credenciales quedan en

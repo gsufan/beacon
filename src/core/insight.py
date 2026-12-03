@@ -125,6 +125,17 @@ def knowledge_map(repo_path: str, depth: int = 2, max_commits: int = 3000) -> di
     return {"modules": modules, "project_bus_factor": bus_factor(all_counts), "people": len(all_counts)}
 
 
+def protect(km: dict, verified_files: set, depth: int = 2) -> dict:
+    """Adds to each module how many of its files have verified knowledge, and flags the ones that only one person
+    knows and have nothing verified: if that person leaves, the knowledge leaves with them."""
+    per_module = Counter(_module(f, depth) for f in verified_files)
+    for m in km["modules"]:
+        m["verified"] = per_module.get(m["module"], 0)
+        m["unprotected"] = m["bus_factor"] <= 1 and m["verified"] == 0
+    km["unprotected"] = sum(1 for m in km["modules"] if m["unprotected"])
+    return km
+
+
 # ---------------------------------------------------------------- code linked to an issue
 def issue_code(repo_path: str, ref: str, limit: int = 30) -> dict:
     """Commits whose message mentions the issue (#123 or KEY-123) and the files they changed."""

@@ -1,4 +1,4 @@
-import { BookCheck, LayoutDashboard, CalendarRange, Gauge, Network, Radar, Send, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { BookCheck, LayoutDashboard, CalendarRange, Gauge, Network, Radar, Scale, Send, ThumbsDown, ThumbsUp, Trash2, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth } from "../components/AuthProvider";
 import { PersonAvatar } from "../components/PersonAvatar";
@@ -6,11 +6,11 @@ import { ImpactView } from "../components/IssueTools";
 import { useLanguage } from "../components/LanguageSelector";
 import { useProject } from "../components/ProjectSelector";
 import { ApiError } from "../lib/api";
-import { hub, type FeedbackItem, type FeedbackQueue, type Impact, type Insights, type KnowledgeMap, type SprintSummary, type VerifiedAnswerItem } from "../lib/hub";
+import { hub, type Decision, type FeedbackItem, type FeedbackQueue, type Impact, type Insights, type KnowledgeMap, type KnowledgeStats, type SprintSummary, type VerifiedAnswerItem } from "../lib/hub";
 import { cardClass, inputClass, primaryButton, secondaryButton, subheadClass, tabClass, tabListClass } from "../lib/ui";
 import PageHeader from "../components/PageHeader";
 
-type Tab = "knowledge" | "sprint" | "gaps" | "impact" | "verified" | "feedback";
+type Tab = "knowledge" | "sprint" | "gaps" | "impact" | "verified" | "decisions" | "feedback";
 type Load<T> = { status: "loading" } | { status: "ok"; data: T } | { status: "error"; message: string };
 
 const errorText = (e: unknown) => (e instanceof ApiError ? e.message : String(e));
@@ -55,6 +55,11 @@ function KnowledgeTab({ projectId }: { projectId: string }) {
       {(km) => (
         <div className="flex flex-col gap-3">
           <p className="text-sm text-ink-2">{t("pano_knowledge_intro", { bus: km.project_bus_factor, people: km.people })}</p>
+          {!!km.unprotected && (
+            <p className="flex items-start gap-2 rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-ink">
+              <TriangleAlert size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> {t("pano_unprotected_intro", { n: km.unprotected })}
+            </p>
+          )}
           <div className="overflow-x-auto rounded-xl border border-line">
             <table className="w-full text-left text-[13px]">
               <thead className="bg-surface-2 text-xs text-muted">
@@ -63,6 +68,7 @@ function KnowledgeTab({ projectId }: { projectId: string }) {
                   <th className="px-3 py-2">{t("pano_bus_factor")}</th>
                   <th className="px-3 py-2">{t("pano_experts")}</th>
                   <th className="px-3 py-2">{t("pano_files")}</th>
+                  <th className="px-3 py-2">{t("pano_verified_col")}</th>
                   <th className="px-3 py-2">{t("pano_tests")}</th>
                 </tr>
               </thead>
@@ -74,6 +80,9 @@ function KnowledgeTab({ projectId }: { projectId: string }) {
                       <span className={`whitespace-nowrap rounded-full px-2 py-px text-[11px] font-semibold ${riskClass[m.risk] ?? ""}`}>
                         {m.bus_factor} · {t(`pano_risk_${m.risk}` as "pano_risk_alto")}
                       </span>
+                      {m.unprotected && (
+                        <span className="ml-1 whitespace-nowrap rounded-full bg-danger-bg px-2 py-px text-[11px] text-danger-ink">{t("pano_unprotected")}</span>
+                      )}
                     </td>
                     <td className="px-3 py-2">
                       <span className="flex flex-wrap gap-2">
@@ -85,6 +94,7 @@ function KnowledgeTab({ projectId }: { projectId: string }) {
                       </span>
                     </td>
                     <td className="px-3 py-2">{m.files}</td>
+                    <td className="px-3 py-2">{m.verified ?? 0}</td>
                     <td className="px-3 py-2">{m.tests}</td>
                   </tr>
                 ))}
@@ -257,10 +267,113 @@ function ImpactTab({ projectId }: { projectId: string }) {
   );
 }
 
+function Stat({ label, value, hint }: { label: string; value: React.ReactNode; hint?: string }) {
+  return (
+    <div className="flex flex-col gap-0.5 rounded-lg border border-line px-3 py-2">
+      <span className="text-xs text-muted">{label}</span>
+      <span className="text-lg font-semibold">{value}</span>
+      {hint && <span className="text-[11px] text-muted">{hint}</span>}
+    </div>
+  );
+}
+
+function KnowledgeStatsView({ projectId }: { projectId: string }) {
+  const { t } = useLanguage();
+  const [load] = useLoad<KnowledgeStats>(() => hub.knowledgeStats(projectId), [projectId]);
+  if (load.status !== "ok") return null;
+  const s = load.data;
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className={subheadClass}>{t("kstats_title")}</h3>
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+        <Stat label={t("kstats_answers")} value={s.answers} />
+        <Stat label={t("kstats_reuses")} value={s.reuses} hint={t("kstats_reused", { n: s.answers_reused })} />
+        <Stat label={t("kstats_docs")} value={t("kstats_docs_value", { v: s.docs_verified, n: s.docs })} />
+        <Stat label={t("kstats_decisions")} value={s.decisions} />
+        <Stat label={t("kstats_pending")} value={s.answers_pending + s.docs_pending} />
+        <Stat label={t("kstats_queue")} value={s.queue} />
+        <Stat label={t("kstats_review")} value={s.median_review_hours === null ? "—" : t("kstats_hours", { h: s.median_review_hours })} />
+      </div>
+    </section>
+  );
+}
+
+function DecisionsTab({ projectId, canDelete }: { projectId: string; canDelete: boolean }) {
+  const { t, language } = useLanguage();
+  const [load, reload] = useLoad<{ decisions: Decision[] }>(() => hub.decisions(projectId), [projectId]);
+  const empty = { title: "", why: "", link: "", files: "" };
+  const [form, setForm] = useState(empty);
+  const [error, setError] = useState("");
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    try {
+      await hub.addDecision(projectId, { title: form.title, why: form.why, link: form.link, files: form.files.split(",").map((f) => f.trim()).filter(Boolean) });
+      setForm(empty);
+      reload();
+    } catch (err) {
+      setError(errorText(err));
+    }
+  };
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-ink-2">{t("dec_intro")}</p>
+      <form className="flex flex-col gap-2" onSubmit={submit}>
+        <input className={inputClass} placeholder={t("dec_title")} aria-label={t("dec_title")} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+        <textarea className={`${inputClass} min-h-[80px] py-2`} placeholder={t("dec_why")} aria-label={t("dec_why")} value={form.why} onChange={(e) => setForm({ ...form, why: e.target.value })} />
+        <div className="flex flex-wrap gap-2">
+          <input className={`${inputClass} min-w-[240px] flex-1 font-mono`} placeholder={t("dec_files")} aria-label={t("dec_files")} value={form.files} onChange={(e) => setForm({ ...form, files: e.target.value })} />
+          <input className={`${inputClass} min-w-[240px] flex-1`} placeholder={t("dec_link")} aria-label={t("dec_link")} value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} />
+          <button type="submit" className={primaryButton} disabled={form.title.trim().length < 3 || form.why.trim().length < 3}>
+            {t("dec_add")}
+          </button>
+        </div>
+        {error && <p className="text-xs text-danger-ink">{error}</p>}
+      </form>
+      <Status load={load}>
+        {({ decisions }) =>
+          decisions.length === 0 ? (
+            <p className="text-sm text-muted">{t("dec_empty")}</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {decisions.map((d) => (
+                <li key={d.id} className="flex flex-col gap-1 rounded-lg border border-line px-3 py-2 text-[13px]">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-semibold">{d.title}</span>
+                    {canDelete && (
+                      <button type="button" className="shrink-0 text-muted hover:text-danger-ink" aria-label={t("dec_delete")} title={t("dec_delete")}
+                        onClick={() => hub.deleteDecision(projectId, d.id).then(reload, () => {})}>
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </div>
+                  <p className="whitespace-pre-wrap text-xs text-ink-2">{d.why}</p>
+                  {d.files.length > 0 && <p className="font-mono text-[11px] text-muted">{d.files.join("  ")}</p>}
+                  <p className="text-xs text-muted">
+                    {[d.author, new Date(d.ts * 1000).toLocaleDateString(language)].filter(Boolean).join(" · ")}
+                    {d.link && (
+                      <>
+                        {" · "}
+                        <a href={d.link} target="_blank" rel="noreferrer" className="text-accent-ink underline">{d.link}</a>
+                      </>
+                    )}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </Status>
+    </div>
+  );
+}
+
 function VerifiedTab({ projectId, canVerify }: { projectId: string; canVerify: boolean }) {
   const { t, language } = useLanguage();
   const [load, reload] = useLoad<{ answers: VerifiedAnswerItem[] }>(() => hub.verifiedAnswers(projectId), [projectId]);
   return (
+    <div className="flex flex-col gap-4">
+    <KnowledgeStatsView projectId={projectId} />
     <Status load={load}>
       {({ answers }) =>
         answers.length === 0 ? (
@@ -296,6 +409,7 @@ function VerifiedTab({ projectId, canVerify }: { projectId: string; canVerify: b
         )
       }
     </Status>
+    </div>
   );
 }
 
@@ -428,6 +542,7 @@ export default function Panorama() {
     { id: "gaps", label: t("pano_tab_gaps"), icon: Radar },
     { id: "impact", label: t("pano_tab_impact"), icon: Gauge },
     { id: "verified", label: t("pano_tab_verified"), icon: BookCheck },
+    { id: "decisions", label: t("pano_tab_decisions"), icon: Scale },
     ...(canVerify ? [{ id: "feedback" as const, label: t("pano_tab_feedback"), icon: ThumbsUp }] : []),
   ];
 
@@ -456,6 +571,7 @@ export default function Panorama() {
             {tab === "gaps" && <GapsTab projectId={projectId} />}
             {tab === "impact" && <ImpactTab projectId={projectId} />}
             {tab === "verified" && <VerifiedTab projectId={projectId} canVerify={canVerify} />}
+            {tab === "decisions" && <DecisionsTab projectId={projectId} canDelete={canVerify} />}
             {tab === "feedback" && canVerify && <FeedbackTab projectId={projectId} />}
           </section>
         </>

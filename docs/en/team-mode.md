@@ -85,6 +85,22 @@ When an answer is corrected and verified, or verified as it is, Beacon offers it
 similar and closes the open ratings on that question; a rating can also be dismissed. Each Beacon Local keeps its
 own, so the queue gathers those of the people using the same server.
 
+## Team knowledge
+
+What the team verifies or decides accumulates, and Beacon uses it when answering:
+
+- **Context for the AI.** Besides the code, the model receives the verified answers similar to the question, the
+  verified documentation of the files found and the team's decisions about those files. Below the answer, "Used the
+  team's knowledge" says what it received. If the code contradicts it, the code wins. Not used for plain-language answers.
+- **Currency.** After a commit is synced, every verified answer whose cited code changed is no longer offered and goes
+  back to Overview > Ratings with the reason; a verified document becomes pending when the AI writes a new draft. If the
+  tech lead dismisses it, it is not asked again.
+- **Decisions.** In Overview > Decisions, whoever works with code records what was decided, why, the link to the issue
+  or pull request and the files or folders it affects. Only whoever verifies can remove them.
+- **How it grows.** Overview > Verified answers shows current answers, times reused, verified documents, decisions, what
+  is pending because of code changes, the tech lead's queue and the median review time.
+- **Knowledge in one person.** Overview > Knowledge flags the modules that only one person knows and have nothing verified.
+
 ## Team integrations
 
 They are set up in the Hub's customer portal, under Integrations (administrator only); the credentials stay in the

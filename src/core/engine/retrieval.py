@@ -48,6 +48,10 @@ ASKS_ABOUT_USAGE = re.compile(
 _INCLUDE_WITH_VECTORS = ["documents", "metadatas", "embeddings"]
 
 
+# Context that is not code: what the team verified or decided (see RAGEngine.ask).
+KNOWLEDGE_TYPES = ("verified_answer", "verified_doc", "decision")
+
+
 @dataclass
 class RetrievedChunk:
     file_path: str
@@ -66,7 +70,7 @@ class RetrievedChunk:
                    end_line=meta.get("end_line", 0), code=code, distance=distance, expanded=expanded)
 
     def as_context_block(self) -> str:
-        if self.chunk_type == "overview":
+        if self.chunk_type in ("overview",) + KNOWLEDGE_TYPES:
             return f"[{self.file_path}]\n{self.code}"
         location = f"{self.file_path} (líneas {self.start_line}-{self.end_line})"
         label = f"{self.chunk_type} '{self.name}'" if self.name else self.chunk_type

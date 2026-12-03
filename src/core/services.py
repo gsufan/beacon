@@ -6,6 +6,7 @@ InvalidRequestError (invalid data), ProjectAlreadyExistsError, ProjectNotFoundEr
 (clone or update from the remote failed) and ProjectBusyError (another process is syncing).
 """
 
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
@@ -26,6 +27,7 @@ from core.config import (
 from core.engine.chroma_utils import bump_index_version, release_chroma_client
 from core.engine.doc_generator import DocGenerator, DocSyncResult
 from core.engine.git_watcher import is_generated_or_vendor
+from core import verification
 from core.fs import remove_tree
 from core.engine.indexer import CodebaseIndexer, IndexSyncResult
 from core.engine.priority import priority
@@ -39,6 +41,8 @@ from core.projects import (
     safe_project_dir,
     validate_repo_url,
 )
+
+logger = logging.getLogger(__name__)
 
 ProgressCallback = Optional[Callable[[int, int, str], None]]
 
@@ -206,6 +210,11 @@ def sync_project(project_id: str, *, docs: bool = True, full: bool = False, incl
         if docs and not include_uncommitted:  # documentation always reflects a commit
             with priority.documentation():  # one project at a time
                 docs_result = DocGenerator(project, ai).sync(on_progress=on_docs_progress, full=full)
+        if index_result.changed:
+            try:
+                verification.recheck_stale(Path(project.docs_dir).parent, project.repo_path)
+            except Exception:  # noqa: BLE001 - the review queue must never break a sync
+                logger.exception("no se pudieron revisar las respuestas verificadas de %s", project_id)
     return SyncResult(index=index_result, docs=docs_result, pulled=pulled, generated_purged=purged)
 
 

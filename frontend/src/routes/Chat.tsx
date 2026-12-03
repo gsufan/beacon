@@ -6,7 +6,7 @@ import SourceCitation from "../components/SourceCitation";
 import { useAuth } from "../components/AuthProvider";
 import AnswerFeedback from "../components/AnswerFeedback";
 import FollowedPanel from "../components/FollowedPanel";
-import { VerifiedCard, VerifyAnswerButton } from "../components/VerifiedAnswer";
+import { KnowledgeUsed, VerifiedCard, VerifyAnswerButton } from "../components/VerifiedAnswer";
 import { useLanguage } from "../components/LanguageSelector";
 import { useProject } from "../components/ProjectSelector";
 import { api, ApiError } from "../lib/api";
@@ -361,6 +361,7 @@ export default function Chat() {
                           {t("chat_based_on", { n: turn.result.sources.length })}
                         </span>
                       </div>
+                      {turn.result.knowledge && <KnowledgeUsed items={turn.result.knowledge} />}
                       {projectId && <AnswerFeedback projectId={projectId} question={turn.question} result={turn.result} />}
                       {projectId && <VerifyAnswerButton projectId={projectId} question={turn.question} result={turn.result} />}
                     </article>
