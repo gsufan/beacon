@@ -324,9 +324,13 @@ function FeedbackEntry({ projectId, item, onDone }: { projectId: string; item: F
       <div className="flex items-start justify-between gap-2">
         <span className="font-semibold">{item.question}</span>
         <span className="shrink-0 text-xs text-muted">
-          {t("feedback_votes", { n: item.count })} · {new Date(item.ts * 1000).toLocaleDateString(language)}
+          {item.count > 0 && `${t("feedback_votes", { n: item.count })} · `}
+          {new Date(item.ts * 1000).toLocaleDateString(language)}
         </span>
       </div>
+      {item.recheck && item.recheck.length > 0 && (
+        <p className="text-xs text-danger-ink">{t("feedback_recheck", { files: item.recheck.join(", ") })}</p>
+      )}
       {item.comments.map((c, i) => (
         <p key={i} className="rounded bg-surface-2 px-2 py-1 text-xs italic text-ink-2">«{c}»</p>
       ))}

@@ -100,3 +100,42 @@ def test_verified_answers_match_similar_questions_and_detect_code_changes(tmp_pa
     repo.index.commit("cambio")
     assert V.match(project_dir, str(tmp_path / "repo"), [1.0, 0.0, 0.0], pub)["stale_files"] == ["auth.py"]
     assert V.remove_answer(project_dir, "a1") and V.list_answers(project_dir, str(tmp_path / "repo"), pub) == []
+
+
+def test_a_verified_answer_whose_code_changed_goes_back_to_the_tech_lead(tmp_path, key):
+    from core import feedback
+    k, pub = key
+    repo_path = tmp_path / "repo"
+    repo = git.Repo.init(repo_path)
+    (repo_path / "auth.py").write_text("def login(): pass\n", encoding="utf-8")
+    repo.index.add(["auth.py"])
+    repo.index.commit("inicial")
+    project_dir = tmp_path / "data" / "api"
+    q, answer, sources = "¿Dónde está el login?", "En auth.login.", [{"file_path": "auth.py", "chunk_type": "function"}]
+    V.add_answer(project_dir, str(repo_path), q, answer, sources, [1.0, 0.0], _token(k, "a1", answer, "answer"), "Tania",
+                 corrected=False, answer_id="a1")
+    assert V.offer(project_dir, str(repo_path), [1.0, 0.0], pub)["answer"] == answer
+    assert feedback.queue(project_dir)["to_verify"] == []
+
+    (repo_path / "auth.py").write_text("def login(user): pass\n", encoding="utf-8")
+    repo.index.add(["auth.py"])
+    repo.index.commit("cambio")
+    assert V.offer(project_dir, str(repo_path), [1.0, 0.0], pub) is None  # no longer offered as verified
+    V.offer(project_dir, str(repo_path), [1.0, 0.0], pub)  # asking again does not queue it twice
+    queued = feedback.queue(project_dir)["to_verify"]
+    assert len(queued) == 1 and queued[0]["recheck"] == ["auth.py"] and queued[0]["count"] == 0
+
+    # Verifying it again replaces the old answer and it is offered once more.
+    V.add_answer(project_dir, str(repo_path), q, answer, sources, [1.0, 0.0], _token(k, "a2", answer, "answer"), "Tania",
+                 corrected=False, answer_id="a2")
+    feedback.resolve_question(project_dir, q)
+    assert [a["id"] for a in V.list_answers(project_dir, str(repo_path), pub)] == ["a2"]
+    assert V.offer(project_dir, str(repo_path), [1.0, 0.0], pub)["id"] == "a2"
+
+
+def test_a_dismissed_recheck_is_not_asked_again(tmp_path):
+    from core import feedback
+    assert feedback.recheck(tmp_path, "¿Q?", "R", [], ["a.py"])
+    item = feedback.queue(tmp_path)["to_verify"][0]
+    assert feedback.resolve(tmp_path, item["id"], "dismissed")
+    assert not feedback.recheck(tmp_path, "¿Q?", "R", [], ["a.py"])

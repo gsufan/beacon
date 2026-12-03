@@ -356,6 +356,7 @@ export const translations = {
     feedback_to_fix: "Para corregir",
     feedback_to_verify: "Útiles: candidatas a verificar",
     feedback_votes: "votos: {n}",
+    feedback_recheck: "Estaba verificada, pero el código citado cambió ({files}): ya no se ofrece hasta que la revises de nuevo.",
     feedback_correct: "Corregir y verificar",
     feedback_dismiss: "Descartar",
     verify_answer_edit: "Corregir y verificar",
@@ -512,7 +513,7 @@ export const translations = {
     pano_verified_by: "Verificada por {name} el {date}",
     pano_verified_corrected: "corregida",
     pano_verified_invalid: "firma no válida",
-    pano_verified_stale: "el código citado cambió: {files}",
+    pano_verified_stale: "pendiente de revisión, el código citado cambió: {files}",
   },
   en: {
     nav_chat: "Chat",
@@ -871,6 +872,7 @@ export const translations = {
     feedback_to_fix: "To correct",
     feedback_to_verify: "Useful: candidates to verify",
     feedback_votes: "votes: {n}",
+    feedback_recheck: "It was verified, but the cited code changed ({files}): it is no longer offered until you check it again.",
     feedback_correct: "Correct and verify",
     feedback_dismiss: "Dismiss",
     verify_answer_edit: "Correct and verify",
@@ -1027,7 +1029,7 @@ export const translations = {
     pano_verified_by: "Verified by {name} on {date}",
     pano_verified_corrected: "corrected",
     pano_verified_invalid: "invalid signature",
-    pano_verified_stale: "the cited code changed: {files}",
+    pano_verified_stale: "pending review, the cited code changed: {files}",
   },
 } as const;
 

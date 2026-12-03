@@ -75,7 +75,7 @@ def collect_file_purposes(docs_dir: Path) -> Dict[str, str]:
     out = {}
     for p in sorted(docs_dir.rglob("*.md")):
         rel = p.relative_to(docs_dir).as_posix()
-        if rel == OVERVIEW_MD:
+        if rel == OVERVIEW_MD or rel.endswith(".draft.md"):  # a new AI draft beside a reviewed document
             continue
         purpose = extract_purpose(p.read_text(encoding="utf-8"))
         if purpose:

@@ -5,6 +5,7 @@ The content stays in Beacon Local; Beacon Hub only signs the verification (who, 
 A verification is valid while the content still matches its digest; editing the text turns it back into a draft.
 When the code behind a verified document changes, the new AI draft is written next to it instead of overwriting the
 reviewed text, and the document is shown as pending review.
+A verified answer whose cited code changed is no longer offered and goes back to the tech lead's queue.
 """
 
 import hashlib
@@ -17,6 +18,7 @@ from typing import Optional
 
 import git
 
+from core import feedback
 from hub.security import InvalidTokenError, verify_token
 
 ANSWER_MATCH = 0.86  # cosine similarity between questions for a verified answer to be offered
@@ -112,7 +114,8 @@ def add_answer(project_dir: Path, repo_path: str, question: str, answer: str, so
     item = {"id": answer_id or uuid.uuid4().hex[:12], "question": question, "answer": answer, "sources": sources[:12],
             "files": {f: _blob(repo, f) for f in files}, "embedding": embedding, "token": token, "reviewer": reviewer,
             "ts": time.time(), "corrected": corrected}
-    items = _load(answers_path(project_dir), [])
+    # A new verification of the same question replaces the previous one.
+    items = [i for i in _load(answers_path(project_dir), []) if i["question"].strip() != question.strip()]
     items.append(item)
     _save(answers_path(project_dir), items)
     return {k: v for k, v in item.items() if k != "embedding"}
@@ -150,7 +153,17 @@ def match(project_dir: Path, repo_path: str, question_embedding: list, public_ke
         return None
     return {"id": best["id"], "question": best["question"], "answer": best["answer"], "reviewer": best["reviewer"],
             "ts": best["ts"], "corrected": best.get("corrected", False), "similarity": round(score, 3),
-            "stale_files": stale_files(best, repo_path)}
+            "sources": best.get("sources", []), "stale_files": stale_files(best, repo_path)}
+
+
+def offer(project_dir: Path, repo_path: str, question_embedding: list, public_key: Optional[str]) -> Optional[dict]:
+    """The verified answer to show for this question. One whose cited code changed since it was verified is no longer
+    offered: it goes back to the tech lead's queue to be checked again."""
+    m = match(project_dir, repo_path, question_embedding, public_key)
+    if m and m["stale_files"]:
+        feedback.recheck(project_dir, m["question"], m["answer"], m["sources"], m["stale_files"])
+        return None
+    return m
 
 
 def list_answers(project_dir: Path, repo_path: str, public_key: Optional[str]) -> list:

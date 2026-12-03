@@ -76,6 +76,11 @@ def test_overview_without_docs_leaves_nothing_behind(tmp_path):
     assert not RepoOverview(tmp_path).exists and RepoOverview(tmp_path).blocks(1000) == []
 
 
+def test_a_new_draft_beside_a_reviewed_document_is_not_another_file(tmp_path):
+    from core.engine.overview import collect_file_purposes
+    _write_docs(tmp_path, {"api/auth.py": "Inicio de sesión.", "api/auth.py.draft": "Borrador nuevo."})
+    assert collect_file_purposes(tmp_path) == {"api/auth.py": "Inicio de sesión."}
+
 def test_long_folders_are_shortened_to_fit_the_prompt(tmp_path):
     _write_docs(tmp_path, {f"lib/m{i}.py": "x" * 400 for i in range(40)})
     llm = _Llm()

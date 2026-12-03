@@ -396,7 +396,7 @@ def query(project_id: str, req: QueryRequest, request: Request):
         try:
             emb = embed_query(engine.backend, engine.ai_config.embedding_model, req.question)
             project = get_project(project_id)
-            verified = verification.match(Path(project.docs_dir).parent, project.repo_path, emb, key)
+            verified = verification.offer(Path(project.docs_dir).parent, project.repo_path, emb, key)
         except Exception:  # noqa: BLE001 - a verified answer is a bonus; the normal answer must not fail because of it
             logger.exception("búsqueda de respuestas verificadas falló")
     try:

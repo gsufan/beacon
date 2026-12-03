@@ -53,6 +53,19 @@ def add(project_dir: Path, vote: str, question: str, answer: str, sources: list,
     return item
 
 
+def recheck(project_dir: Path, question: str, answer: str, sources: list, stale_files: list) -> bool:
+    """Sends a verified answer whose cited code changed back to the tech lead, once. A tech lead who dismissed it is not
+    asked again."""
+    items = _load(project_dir)
+    key = (question.strip(), answer.strip())
+    if any(i.get("recheck") and (i["question"], i["answer"]) == key and i["status"] != "verified" for i in items):
+        return False
+    files = [{k: s.get(k) for k in ("file_path", "chunk_type", "name", "start_line", "end_line")} for s in sources[:12]]
+    items.append({"id": uuid.uuid4().hex[:12], "ts": time.time(), "vote": "up", "question": key[0], "answer": key[1],
+                  "sources": files, "comments": [], "count": 0, "status": "open", "recheck": sorted(stale_files)})
+    _save(project_dir, items)
+    return True
+
 def queue(project_dir: Path) -> dict:
     """Open votes for the tech lead: answers to correct (thumbs down) and candidates to verify (thumbs up), most voted
     first, plus totals."""

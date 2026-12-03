@@ -339,6 +339,8 @@ export interface FeedbackItem {
   sources: { file_path: string; chunk_type: string; name: string; start_line: number; end_line: number }[];
   comments: string[];
   count: number;
+  /** Files that changed since this answer was verified: it is back for the tech lead to check. */
+  recheck?: string[];
 }
 
 export interface FeedbackQueue {
