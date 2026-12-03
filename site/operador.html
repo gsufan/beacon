@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beacon · Panel de Almenara</title>
+<meta name="description" content="Panel del proveedor de Beacon: clientes, ingreso mensual, punto de equilibrio e instalaciones de Beacon Local.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#6d3df5">
+<style>
+  :root {
+    --bg: #fbfaff; --surface: #ffffff; --ink: #1d1a2e; --soft: #55526b; --line: #e6e2f3;
+    --a: #6d3df5; --b: #d63b7a; --ok: #0f7f53; --ok-bg: #e3f6ec; --warn: #9a5b00; --warn-bg: #fff3dc; --bad: #b4234f; --bad-bg: #fde8ef; --chip: #f1ecff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg:#12101c; --surface:#1b1829; --ink:#efecfa; --soft:#b3afcc; --line:#2e2a44; --chip:#2a2345; --a:#9b7bff;
+      --ok:#3ccf8e; --ok-bg:#123327; --warn:#f2b45a; --warn-bg:#3a2c12; --bad:#ff7aa2; --bad-bg:#3d1626; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+  a { color: var(--a); }
+  :focus-visible { outline: 3px solid var(--a); outline-offset: 2px; border-radius: 6px; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+
+  header.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  header.top .wrap { display: flex; align-items: center; gap: 14px; height: 62px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; color: var(--ink); text-decoration: none; }
+  .tag { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--chip); color: var(--a); }
+  .who { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--soft); }
+  .who b { color: var(--ink); font-weight: 600; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 600; font-size: 14.5px; cursor: pointer; text-decoration: none; font-family: inherit; white-space: nowrap; }
+  .btn.primary { background: linear-gradient(90deg, var(--a), var(--b)); color: #fff; box-shadow: 0 8px 20px -10px var(--a); }
+  .btn.ghost { background: var(--chip); color: var(--a); }
+  .btn.line { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .btn.small { padding: 7px 12px; font-size: 13.5px; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* login */
+  .login { min-height: calc(100vh - 62px); display: grid; place-items: center; padding: 40px 16px; }
+  .login .box { width: min(420px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 28px; box-shadow: 0 24px 60px -30px rgba(60, 30, 140, .35); }
+  .login h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: -0.01em; }
+  .field { margin-top: 14px; }
+  .field label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+  .field input { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 15.5px; font-family: inherit; }
+  .field input:focus { outline: none; border-color: var(--a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 25%, transparent); }
+  .err { color: var(--bad); font-size: 13.5px; margin-top: 10px; }
+  .muted { color: var(--soft); font-size: 14px; }
+
+  /* dashboard */
+  main.dash { padding: 28px 0 56px; }
+  .head { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .head h1 { margin: 0; font-size: 28px; letter-spacing: -0.015em; }
+  .head p { margin: 2px 0 0; color: var(--soft); }
+  .head .actions { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+  .welcome { background: var(--chip); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; }
+  .welcome ol { margin: 6px 0 0; padding-left: 20px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .stat .k { font-size: 12.5px; font-weight: 700; color: var(--soft); text-transform: uppercase; letter-spacing: .05em; }
+  .stat .v { font-size: 24px; font-weight: 700; margin-top: 4px; letter-spacing: -0.01em; }
+  .stat .s { font-size: 13.5px; color: var(--soft); margin-top: 2px; }
+  .bar { height: 7px; border-radius: 99px; background: var(--chip); margin-top: 10px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--a), var(--b)); }
+  .grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; align-items: start; }
+  .col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; min-width: 0; }
+  .card h2 { margin: 0; font-size: 17px; }
+  .card .ch { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .card .ch .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .card p.desc { margin: -6px 0 12px; color: var(--soft); font-size: 14px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--chip); color: var(--a); white-space: nowrap; }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .pill.warn { background: var(--warn-bg); color: var(--warn); }
+  .pill.bad { background: var(--bad-bg); color: var(--bad); }
+  .pill.gray { background: var(--bg); color: var(--soft); border: 1px solid var(--line); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .pill.ok .dot { animation: pulse 2s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  @media (prefers-reduced-motion: reduce) { .pill.ok .dot { animation: none; } }
+
+  .local { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .local code { font-family: Consolas, monospace; font-size: 14px; overflow-wrap: anywhere; }
+  .local .right { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .edit { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .edit input { flex: 1; min-width: 200px; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 14px; font-family: Consolas, monospace; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--soft); font-weight: 700; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  .scroll { overflow-x: auto; }
+  .empty { background: var(--bg); border: 1px dashed var(--line); border-radius: 12px; padding: 14px 16px; color: var(--soft); font-size: 14px; }
+  .empty b { color: var(--ink); }
+
+  .feed { list-style: none; margin: 0; padding: 0; max-height: 560px; overflow-y: auto; }
+  .feed li { display: grid; grid-template-columns: 74px 1fr; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .feed li:last-child { border-bottom: 0; }
+  .feed time { color: var(--soft); font-size: 12.5px; padding-top: 2px; }
+  .feed .act { font-weight: 600; }
+  .feed .meta { color: var(--soft); font-size: 13px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
+  .feed li.new { animation: flash 2.4s ease-out; }
+  @keyframes flash { from { background: color-mix(in srgb, var(--a) 18%, transparent); } to { background: transparent; } }
+  .src-local { background: var(--ok-bg); color: var(--ok); }
+  .filters { display: flex; gap: 6px; }
+  .filters button { border: 1px solid var(--line); background: var(--bg); color: var(--soft); border-radius: 999px; padding: 4px 11px; font-size: 13px; cursor: pointer; font-family: inherit; }
+  .filters button[aria-pressed="true"] { background: var(--chip); color: var(--a); border-color: transparent; font-weight: 600; }
+
+  .integ { display: grid; gap: 8px; }
+  .integ div { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--bg); font-size: 14.5px; }
+  .integ div .pill { margin-left: auto; }
+  .plans { display: grid; gap: 10px; }
+  .plan { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+  .plan.cur { border: 2px solid var(--a); }
+  .plan b { font-size: 15.5px; }
+  .plan .p { color: var(--soft); font-size: 13.5px; }
+  .plan .right { margin-left: auto; }
+  .note { font-size: 13px; color: var(--soft); margin: 12px 0 0; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 30; max-width: calc(100vw - 32px); }
+  footer { padding: 24px 0 40px; color: var(--soft); font-size: 13.5px; border-top: 1px solid var(--line); }
+
+  @media (max-width: 960px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+    .grid { grid-template-columns: 1fr; }
+    .who span.email { display: none; }
+  }
+  @media (max-width: 520px) {
+    .stats { grid-template-columns: 1fr; }
+    .tag { display: none; }
+    .head .actions { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="index.html" aria-label="Beacon, sitio público">
+      <img src="icon.svg" width="34" height="34" alt="">Beacon
+    </a>
+    <span class="tag">Panel de Almenara</span>
+    <div class="who" id="who" hidden><span><b id="who-name"></b></span>
+      <button class="btn line small" id="logout">Cerrar sesión</button></div>
+  </div>
+</header>
+
+<section class="login" id="login-view" hidden>
+  <form class="box" id="login-form" novalidate>
+    <h1>Panel del proveedor</h1>
+    <p class="muted" style="margin:0">Para el equipo de Almenara Software. Los clientes entran por el <a href="portal.html">portal de clientes</a>.</p>
+    <div class="field"><label for="l-email">Correo</label><input id="l-email" type="email" autocomplete="username" required></div>
+    <div class="field"><label for="l-pass">Contraseña</label><input id="l-pass" type="password" autocomplete="current-password" required></div>
+    <div class="err" id="l-err" role="alert"></div>
+    <button class="btn primary" style="width:100%;margin-top:18px" id="l-btn">Ingresar</button>
+  </form>
+</section>
+
+<main class="dash" id="dash" hidden>
+  <div class="wrap">
+    <div class="head">
+      <div><h1>Clientes y operación</h1><p>Lo que Almenara vende y cómo funciona en cada cliente. Sin código, sin preguntas y sin correos de las personas.</p></div>
+      <div class="actions"><span class="muted" id="updated"></span></div>
+    </div>
+
+    <div class="stats" id="stats"></div>
+
+    <div class="card" style="margin-bottom:18px">
+      <div class="ch"><h2>Punto de equilibrio</h2><div class="right" id="be-pill"></div></div>
+      <p class="desc" id="be-desc"></p>
+      <div class="bar" style="height:12px"><i id="be-bar" style="width:0"></i></div>
+      <p class="note" id="be-note"></p>
+    </div>
+
+    <div class="col">
+        <div class="card">
+          <div class="ch"><h2>Clientes</h2><div class="right"><span class="pill gray" id="clients-count"></span></div></div>
+          <div class="scroll"><table><thead><tr><th>Cliente</th><th>Plan</th><th>Cupos</th><th>Mensual</th><th>Vence</th><th>Beacon Local</th><th>Uso 7 días</th></tr></thead>
+            <tbody id="clients"></tbody></table></div>
+          <p class="note">«Uso 7 días» cuenta las acciones que cada Beacon Local reportó (consultas, revisiones, sincronizaciones), sin su contenido. Mensual sin IVA.</p>
+        </div>
+        <div class="card">
+          <div class="ch"><h2>Movimientos de cuentas</h2></div>
+          <p class="desc">Altas, contrataciones e instalaciones. Se actualiza solo.</p>
+          <ul class="feed" id="feed" style="max-height:360px"></ul>
+        </div>
+    </div>
+  </div>
+</main>
+
+<footer id="foot" hidden>
+  <div class="wrap">Sitio de demostración · Almenara Software SpA es una empresa ficticia del Proyecto de Título «Beacon» (INACAP, 2026). Costos y comisión: supuestos del modelo de negocio.</div>
+</footer>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const KEY = "beacon-operador:session";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const clp = (n) => (n < 0 ? "−$" : "$") + Math.abs(Math.round(n)).toLocaleString("es-CL");
+  const date = (ts) => new Date(ts * 1000).toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric" });
+  const clock = (ts) => {
+    const d = new Date(ts * 1000), today = new Date();
+    return d.toDateString() === today.toDateString() ? d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })
+      : d.toLocaleDateString("es-CL", { day: "2-digit", month: "short" });
+  };
+  function ago(ts) {
+    if (!ts) return "sin actividad";
+    const s = Math.max(0, Date.now() / 1000 - ts);
+    return s < 60 ? "hace segundos" : s < 3600 ? `hace ${Math.round(s / 60)} min` : s < 86400 ? `hace ${Math.round(s / 3600)} h` : `hace ${Math.round(s / 86400)} d`;
+  }
+
+  let session = null, timer = null;
+  try { session = JSON.parse(localStorage.getItem(KEY) || "null"); } catch {}
+  const save = (s) => { session = s; try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY); } catch {} };
+
+  function showLogin() {
+    clearInterval(timer);
+    $("dash").hidden = $("who").hidden = $("foot").hidden = true;
+    $("login-view").hidden = false;
+  }
+
+  $("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("l-err").textContent = ""; $("l-btn").disabled = true;
+    try {
+      const r = await fetch("ops/login", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: $("l-email").value, password: $("l-pass").value }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "No se pudo ingresar.");
+      save(d); $("l-pass").value = ""; start();
+    } catch (err) { $("l-err").textContent = err.message; }
+    finally { $("l-btn").disabled = false; }
+  });
+  $("logout").addEventListener("click", () => { save(null); showLogin(); });
+
+  async function load() {
+    const r = await fetch("ops/overview", { headers: { Authorization: "Bearer " + session.session } });
+    if (r.status === 401) { save(null); return showLogin(); }
+    render(await r.json());
+  }
+
+  function start() {
+    if (!session) return showLogin();
+    $("login-view").hidden = true;
+    $("dash").hidden = $("who").hidden = $("foot").hidden = false;
+    $("who-name").textContent = session.operator.name;
+    load().catch(() => {});
+    clearInterval(timer); timer = setInterval(() => load().catch(() => {}), 15000);
+  }
+
+  function render(d) {
+    const t = d.totals;
+    $("updated").textContent = "Actualizado " + new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    $("stats").innerHTML = `
+      <div class="stat"><div class="k">Clientes pagando</div><div class="v">${t.paying}</div><div class="s">${t.trials} en prueba · ${t.expired} vencidos</div></div>
+      <div class="stat"><div class="k">Ingreso mensual</div><div class="v">${clp(t.mrr)}</div><div class="s">Sin IVA · ${t.seats_sold} cupos vendidos</div></div>
+      <div class="stat"><div class="k">Resultado del mes</div><div class="v" style="color:var(${t.result >= 0 ? "--ok" : "--bad"})">${clp(t.result)}</div><div class="s">Aporte ${clp(t.contribution)} − costos fijos ${clp(t.fixed_costs)}</div></div>
+      <div class="stat"><div class="k">Beacon Local en línea</div><div class="v">${t.online} <small class="muted">de ${t.instances}</small></div><div class="s">${t.renewals_7d} ${t.renewals_7d === 1 ? "cliente vence" : "clientes vencen"} en 7 días</div></div>`;
+    const pct = Math.max(0, Math.min(100, Math.round(100 * t.contribution / t.fixed_costs)));
+    $("be-bar").style.width = pct + "%";
+    $("be-pill").innerHTML = t.result >= 0 ? '<span class="pill ok">Cubierto</span>' : `<span class="pill warn">${pct} % cubierto</span>`;
+    $("be-desc").textContent = `El aporte de los clientes (lo que pagan menos una hora de soporte y la comisión de Flow) cubre el ${pct} % de los costos fijos de ${clp(t.fixed_costs)} al mes.`;
+    $("be-note").textContent = `Con clientes de 15 cupos, el equilibrio llega con ${t.break_even_15}. Costos fijos: 160 horas de trabajo a $12.000, contabilidad y herramientas, y la nube del Hub.`;
+
+    $("clients-count").textContent = `${d.clients.length} ${d.clients.length === 1 ? "organización" : "organizaciones"}`;
+    $("clients").innerHTML = d.clients.length ? d.clients.map((c) => {
+      const st = c.status === "active" ? (c.days_left <= 7 ? '<span class="pill warn">Vence pronto</span>' : '<span class="pill ok">Activo</span>')
+        : c.status === "trial" ? '<span class="pill">Prueba</span>' : '<span class="pill bad">Vencido</span>';
+      const local = c.instances ? (c.online ? `<span class="pill ok"><span class="dot"></span>${c.online} en línea</span>` : '<span class="pill warn">Sin contacto</span>')
+        : '<span class="pill gray">Sin registrar</span>';
+      return `<tr><td><b>${esc(c.name)}</b><div class="muted" style="font-size:12.5px">${esc(c.contact)}${c.integrations.length ? " · " + esc(c.integrations.join(", ")) : ""}</div></td>
+        <td>${esc(c.plan_label)}<div>${st}</div></td>
+        <td>${c.seats_used} <span class="muted">de ${c.seats}</span>${c.free_users ? `<div class="muted" style="font-size:12.5px">+${c.free_users} sin costo</div>` : ""}</td>
+        <td>${c.status === "active" ? clp(c.monthly_total) : "—"}</td>
+        <td>${date(c.period_end)}<div class="muted" style="font-size:12.5px">${c.days_left} días</div></td>
+        <td>${local}${c.versions.length ? `<div class="muted" style="font-size:12.5px">v${esc(c.versions.join(", v"))}</div>` : ""}</td>
+        <td>${c.uses_7d}<div class="muted" style="font-size:12.5px">${ago(c.last_activity)}</div></td></tr>`;
+    }).join("") : '<tr><td colspan="7" class="muted">Aún no hay organizaciones.</td></tr>';
+
+    $("feed").innerHTML = d.events.length ? d.events.map((ev) => `<li><time datetime="${new Date(ev.ts * 1000).toISOString()}">${clock(ev.ts)}</time><div>
+      <div class="act">${esc(ev.action)}</div><div class="meta"><span>${esc(ev.org)}</span>${ev.detail ? `<span>· ${esc(ev.detail)}</span>` : ""}</div></div></li>`).join("")
+      : '<li><span></span><span class="muted">Sin movimientos todavía.</span></li>';
+  }
+
+  start();
+</script>
+</body>
+</html>

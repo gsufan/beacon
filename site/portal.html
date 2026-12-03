@@ -118,6 +118,19 @@
   .plan b { font-size: 15.5px; }
   .plan .p { color: var(--soft); font-size: 13.5px; }
   .plan .right { margin-left: auto; }
+  .iform { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-top: 10px; background: var(--bg); }
+  .edit input.short { flex: 0 1 140px; min-width: 110px; }
+  .proj { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-top: 10px; }
+  .proj .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .proj .top .right { margin-left: auto; display: flex; gap: 8px; }
+  .member { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--line); }
+  .member b { min-width: 140px; font-weight: 600; }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tags button { border: 1px solid var(--line); background: var(--surface); color: var(--soft); border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .tags button[aria-pressed="true"] { background: var(--a); border-color: var(--a); color: #fff; }
+  .tags button:disabled { cursor: not-allowed; }
+  .x { border: 0; background: transparent; color: var(--soft); cursor: pointer; font-size: 18px; line-height: 1; padding: 0 4px; }
+  .x:hover { color: var(--bad); }
   .note { font-size: 13px; color: var(--soft); margin: 12px 0 0; }
   .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 30; max-width: calc(100vw - 32px); }
   footer { padding: 24px 0 40px; color: var(--soft); font-size: 13.5px; border-top: 1px solid var(--line); }
@@ -176,9 +189,9 @@
     <div class="welcome" id="welcome" hidden>
       <b>Tu organización quedó creada.</b> Siguientes pasos:
       <ol>
-        <li>Instala Beacon Local en un servidor de tu red (ver <a href="index.html#descargas">Descargas</a>).</li>
+        <li>Instala Beacon Local en una computadora de tu red (ver <a href="index.html#descargas">Descargas</a>).</li>
         <li>Abre Beacon y entra con «Iniciar sesión», con este mismo correo y contraseña.</li>
-        <li>En Beacon › Equipo › Instalaciones, registra el servidor. Desde ese momento aparece aquí, con su último contacto.</li>
+        <li>Al entrar como administrador, Beacon Local ofrece «Registrar esta computadora». Desde ese momento aparece aquí, con su último contacto.</li>
         <li>Escribe abajo la dirección de Beacon Local para que el equipo la abra desde este portal.</li>
       </ol>
     </div>
@@ -195,7 +208,7 @@
             <input id="local-input" placeholder="http://beacon.mi-empresa.local:8000" aria-label="Dirección de Beacon Local">
             <button class="btn ghost small" id="local-save">Guardar</button>
           </div>
-          <h3 style="font-size:15px;margin:20px 0 8px">Instalaciones registradas</h3>
+          <h3 style="font-size:15px;margin:20px 0 8px">Computadoras registradas</h3>
           <div id="instances"></div>
         </div>
 
@@ -217,21 +230,42 @@
             <p class="desc" id="seats-total" aria-live="polite" style="margin:8px 0 12px"></p><button class="btn primary small" id="seats-go">Contratar</button></form>
           <p class="note">Cada cupo paga el precio de su tramo. Ocupan un cupo los administradores y quienes tienen un rol que trabaja con código; Soporte, Producto y Observador no tienen costo. Pago simulado: es una demostración.</p>
         </div>
-        <div class="card" id="projects-card" hidden>
-          <div class="ch"><h2>Tus proyectos</h2></div>
-          <div id="projects"></div>
-        </div>
         <div class="card" id="people-card" hidden>
           <div class="ch"><h2>Personas</h2><div class="right"><span class="pill gray" id="people-count"></span></div></div>
-          <div class="scroll"><table><thead><tr><th>Nombre</th><th>Correo</th><th>Estado</th></tr></thead><tbody id="people"></tbody></table></div>
-          <p class="note">Las invitaciones y los roles por proyecto se administran en Beacon › Equipo.</p>
+          <div class="scroll"><table><thead><tr><th>Nombre</th><th>Correo</th><th>Estado</th><th></th></tr></thead><tbody id="people"></tbody></table></div>
+          <form id="invite-form" style="margin-top:14px"><div class="field"><label for="invite-email">Invitar a una persona</label>
+            <input id="invite-email" type="email" placeholder="correo@empresa.cl" required></div>
+            <button class="btn primary small" id="invite-go">Crear invitación</button></form>
+          <div id="invites"></div>
+          <p class="note">La persona entra a Beacon Local, elige «Tengo una invitación» y escribe el código. Dar de baja quita sus roles y revoca las instalaciones de su equipo personal. Los roles se asignan abajo, en Proyectos y roles.</p>
         </div>
         <div class="card">
           <div class="ch"><h2>Integraciones</h2></div>
           <div class="integ" id="integ"></div>
-          <p class="note">Las conexiones las hace el Hub, con las credenciales que la organización guardó; Beacon Local las usa a través de él.</p>
+          <div id="integ-forms" hidden>
+            <form class="iform" id="f-github"><b>GitHub</b><p class="note" style="margin:2px 0 6px">Token de la organización (opcional): permite repositorios privados y más consultas.</p>
+              <div class="edit" style="margin:0"><input id="gh-token" type="password" placeholder="ghp_..." aria-label="Token de GitHub" autocomplete="off"><button class="btn ghost small">Guardar</button><button type="button" class="btn line small" id="gh-off" hidden>Quitar</button></div></form>
+            <form class="iform" id="f-jira"><b>Jira Cloud</b><p class="note" style="margin:2px 0 6px">Sitio, correo de una cuenta de servicio y su token de API.</p>
+              <div class="edit" style="margin:0"><input id="jira-site" placeholder="https://sitio.atlassian.net" aria-label="Sitio de Jira"><input id="jira-email" type="email" placeholder="correo" aria-label="Correo de Jira"><input id="jira-token" type="password" placeholder="token de API" aria-label="Token de Jira" autocomplete="off"></div>
+              <div class="edit"><button class="btn ghost small">Conectar</button><button type="button" class="btn line small" id="jira-off" hidden>Desconectar</button></div></form>
+            <form class="iform" id="f-slack"><b>Slack</b><p class="note" style="margin:2px 0 6px">Webhook entrante del canal donde el equipo recibe los avisos.</p>
+              <div class="edit" style="margin:0"><input id="slack-hook" type="password" placeholder="https://hooks.slack.com/services/..." aria-label="Webhook de Slack" autocomplete="off"><button class="btn ghost small">Guardar</button></div>
+              <div class="edit" id="slack-on" hidden><button type="button" class="btn line small" id="slack-test">Enviar mensaje de prueba</button><button type="button" class="btn line small" id="slack-off">Desconectar</button></div></form>
+          </div>
+          <p class="note">Las conexiones las hace el Hub con estas credenciales, que nunca llegan a Beacon Local: Beacon Local las usa a través del Hub.</p>
         </div>
       </div>
+    </div>
+
+    <div class="card" id="projects-card" style="margin-top:18px">
+      <div class="ch"><h2>Proyectos y roles</h2></div>
+      <p class="desc" id="projects-desc"></p>
+      <div id="projects"></div>
+      <form id="project-form" class="iform" hidden><b>Agregar un proyecto</b>
+        <p class="note" style="margin:2px 0 6px">El identificador es el mismo del proyecto en Beacon Local (por ejemplo, <code>requests</code>).</p>
+        <div class="edit" style="margin:0"><input id="np-id" required placeholder="identificador" aria-label="Identificador"><input id="np-name" required placeholder="nombre" aria-label="Nombre">
+          <input id="np-repo" placeholder="owner/repo (GitHub)" aria-label="Repositorio de GitHub"><input id="np-jira" placeholder="clave de Jira" aria-label="Proyecto de Jira"><button class="btn ghost small">Agregar</button></div>
+      </form>
     </div>
   </div>
 </main>
@@ -326,14 +360,15 @@
     renderOrg();
     loadInstances();
     loadFeed(true);
-    if (me.admin) loadPeople(); else loadProjects();
+    if (me.admin) loadPeople();
+    loadProjects();
     timers.push(setInterval(() => loadFeed(false), 8000), setInterval(loadInstances, 30000), setInterval(pingLocal, 15000),
       setInterval(async () => { try { org = (await api("org")); renderOrg(); } catch {} }, 30000));
   }
 
   function renderOrg() {
     $("org-name").textContent = org.name;
-    $("org-sub").textContent = me.admin ? "Administración de la cuenta: licencia, plan, instalaciones y actividad."
+    $("org-sub").textContent = me.admin ? "Administración de la cuenta: plan, personas, proyectos y roles, integraciones, computadoras registradas y actividad."
       : `Tu cuenta en ${org.name}. Ves tus proyectos y la actividad de los proyectos donde tu rol lo permite.`;
     const status = org.expired ? '<span class="pill bad">Vencida</span>' : org.plan === "trial" ? '<span class="pill warn">Prueba</span>' : '<span class="pill ok">Activa</span>';
     const pct = Math.min(100, Math.round((org.seats_used / Math.max(1, org.seats)) * 100));
@@ -348,6 +383,10 @@
       ["Jira Cloud", org.jira_connected, org.jira_site ? org.jira_site.replace(/^https?:\/\//, "") : ""],
       ["Slack", org.slack_connected, "Avisos del equipo en un canal"],
     ].map(([n, ok, d]) => `<div><b>${n}</b><span class="muted">${esc(d)}</span><span class="pill ${ok ? "ok" : "gray"}">${ok ? "Conectado" : "Sin conectar"}</span></div>`).join("");
+    $("integ-forms").hidden = !me.admin;
+    $("gh-off").hidden = !org.github_connected;
+    $("jira-off").hidden = !org.jira_connected;
+    $("slack-on").hidden = !org.slack_connected;
     if (me.admin) renderPlans();
   }
 
@@ -397,7 +436,7 @@
     let rows = [];
     try { rows = (await api("instances")).instances; } catch {}
     const now = Date.now() / 1000;
-    $("instances").innerHTML = rows.length ? `<div class="scroll"><table><thead><tr><th>Servidor</th><th>Tipo</th><th>Versión</th><th>Último contacto</th><th>Estado</th><th></th></tr></thead><tbody>${
+    $("instances").innerHTML = rows.length ? `<div class="scroll"><table><thead><tr><th>Computadora</th><th>Tipo</th><th>Versión</th><th>Último contacto</th><th>Estado</th><th></th></tr></thead><tbody>${
       rows.map((i) => {
         const st = i.wiped ? '<span class="pill bad">Borrada</span>' : i.revoked ? '<span class="pill bad">Revocada</span>'
           : i.last_seen && now - i.last_seen < HEARTBEAT_ONLINE ? '<span class="pill ok"><span class="dot"></span>En línea</span>' : '<span class="pill warn">Sin contacto</span>';
@@ -405,8 +444,8 @@
           <td>${i.last_seen ? ago(i.last_seen) : "—"}</td><td>${st}</td>
           <td>${i.revoked ? "" : `<button type="button" class="btn ghost" data-revoke="${esc(i.id)}" data-name="${esc(i.name)}">Revocar</button>`}</td></tr>`;
       }).join("")}</tbody></table></div><p class="note">Cada Beacon Local se reporta cada 2 minutos y recibe su licencia por 3 días. Si se revoca, borra lo que guarda en su siguiente contacto.</p>`
-      : `<div class="empty"><b>Ningún servidor registrado todavía.</b> Mientras no se registre, Beacon Local funciona con la sesión de cada persona.
-         Para registrarlo: en Beacon › Equipo › Instalaciones, «Registrar esta instalación». Desde ahí aparece en esta lista con su último contacto.</div>`;
+      : `<div class="empty"><b>Ninguna computadora registrada todavía.</b> Mientras no se registre, Beacon Local funciona con la sesión de cada persona.
+         Para registrarla: entra a Beacon Local como administrador y usa «Registrar esta computadora». Desde ahí aparece en esta lista con su último contacto.</div>`;
     pingLocal();
   }
 
@@ -438,15 +477,129 @@
     const users = (await api("users").catch(() => ({ users: [] }))).users;
     $("people-count").textContent = `${users.filter((u) => u.active).length} activos`;
     $("people").innerHTML = users.map((u) => `<tr><td><b>${esc(u.name)}</b>${u.is_admin ? ' <span class="pill" style="margin-left:4px">Admin</span>' : ""}</td>
-      <td class="muted">${esc(u.email)}</td><td>${u.active ? `<span class="pill ok">Activo</span>${u.paid ? "" : ' <span class="pill gray">Sin costo</span>'}` : '<span class="pill gray">Desactivado</span>'}</td></tr>`).join("");
+      <td class="muted">${esc(u.email)}</td><td>${u.active ? `<span class="pill ok">Activo</span>${u.paid ? "" : ' <span class="pill gray">Sin costo</span>'}` : '<span class="pill gray">Desactivado</span>'}</td>
+      <td>${u.id === me.sub ? "" : `<button type="button" class="btn ghost" data-user="${u.id}" data-active="${u.active ? 0 : 1}" data-name="${esc(u.name)}">${u.active ? "Dar de baja" : "Reactivar"}</button>`}</td></tr>`).join("");
+    const inv = (await api("invitations").catch(() => ({ invitations: [] }))).invitations;
+    $("invites").innerHTML = inv.length ? `<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Invitación pendiente</th><th>Código</th><th></th></tr></thead><tbody>${
+      inv.map((i) => `<tr><td>${esc(i.email)}</td><td><code>${esc(i.code)}</code></td><td><button type="button" class="btn ghost" data-invite="${esc(i.code)}">Cancelar</button></td></tr>`).join("")}</tbody></table></div>` : "";
   }
+  $("people").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-user]");
+    if (!b) return;
+    const active = b.dataset.active === "1";
+    if (!active && !confirm(`¿Dar de baja a ${b.dataset.name}? Pierde sus roles y deja de poder entrar; las instalaciones de su equipo personal se borran en su siguiente contacto.`)) return;
+    b.disabled = true;
+    try {
+      await api(`users/${b.dataset.user}`, { method: "PATCH", body: JSON.stringify({ active }) });
+      toast(active ? `Se reactivó la cuenta de ${b.dataset.name}; asígnale sus etiquetas en Proyectos y roles.` : `Se dio de baja a ${b.dataset.name}.`);
+      org = await api("org"); renderOrg();
+    } catch (err) { alert(err.message); }
+    loadPeople(); loadProjects();
+  });
+  $("invite-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const r = await api("invitations", { method: "POST", body: JSON.stringify({ email: $("invite-email").value }) });
+      $("invite-email").value = "";
+      toast(`Invitación creada para ${r.email}. Código: ${r.code}`);
+    } catch (err) { alert(err.message); }
+    loadPeople();
+  });
+  $("invites").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-invite]");
+    if (!b) return;
+    try { await api(`invitations/${encodeURIComponent(b.dataset.invite)}`, { method: "DELETE" }); } catch (err) { alert(err.message); }
+    loadPeople();
+  });
 
-  async function loadProjects() {
-    $("projects-card").hidden = false;
-    const ps = (await api("projects").catch(() => ({ projects: [] }))).projects;
-    $("projects").innerHTML = ps.length ? ps.map((p) => `<div class="plan"><div><b>${esc(p.name)}</b><div class="p">${esc(p.github_repo || p.jira_project || p.id)}</div></div>
-      <span class="right pill">${esc(ROLE[p.role] || p.role)}</span></div>`).join("") : '<div class="empty">Aún no tienes un rol en ningún proyecto.</div>';
+  // Integrations: the Hub keeps the credentials; Beacon Local uses them through the Hub.
+  async function saveOrg(path, body, done) {
+    try { await api(path, { method: "PUT", body: JSON.stringify(body) }); org = await api("org"); renderOrg(); toast(done); return true; }
+    catch (err) { alert(err.message); return false; }
   }
+  $("f-github").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (await saveOrg("org/github", { token: $("gh-token").value }, "Token de GitHub guardado.")) $("gh-token").value = "";
+  });
+  $("gh-off").addEventListener("click", () => saveOrg("org/github", { token: "" }, "Token de GitHub quitado."));
+  $("f-jira").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const body = { site: $("jira-site").value, email: $("jira-email").value, token: $("jira-token").value };
+    if (await saveOrg("org/jira", body, "Jira conectado.")) ["jira-site", "jira-email", "jira-token"].forEach((id) => ($(id).value = ""));
+  });
+  $("jira-off").addEventListener("click", () => confirm("¿Desconectar Jira? Los tableros y Mi trabajo vuelven a GitHub.") && saveOrg("org/jira", { site: "", email: "", token: "" }, "Jira desconectado."));
+  $("f-slack").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (await saveOrg("org/slack", { webhook: $("slack-hook").value }, "Slack conectado.")) $("slack-hook").value = "";
+  });
+  $("slack-off").addEventListener("click", () => saveOrg("org/slack", { webhook: "" }, "Slack desconectado."));
+  $("slack-test").addEventListener("click", async () => {
+    try { await api("org/slack/test", { method: "POST" }); toast("Mensaje de prueba enviado al canal."); } catch (err) { alert(err.message); }
+  });
+
+  // Projects and roles: the administrator creates projects and assigns role tags; a Product Owner links GitHub or Jira.
+  const ROLE_ORDER = ["product_owner", "scrum_master", "tech_lead", "developer", "qa", "support", "product", "security", "observer"];
+  let people = [];
+  const tagsHtml = (roles, attrs) => `<span class="tags" role="group">${ROLE_ORDER.map((r) => {
+    const on = roles.includes(r);
+    return `<button type="button" aria-pressed="${on}" ${on && roles.length === 1 ? "disabled" : ""} data-tag="${r}" ${attrs}>${ROLE[r]}</button>`;
+  }).join("")}</span>`;
+  async function loadProjects() {
+    const ps = (await api("projects").catch(() => ({ projects: [] }))).projects;
+    if (me.admin) people = (await api("users").catch(() => ({ users: [] }))).users.filter((u) => u.active);
+    $("project-form").hidden = !me.admin;
+    $("projects-desc").textContent = me.admin
+      ? "Cada persona puede tener varias etiquetas en un proyecto y sus permisos se suman. Soporte, Producto y Observador no ocupan cupo."
+      : "Tus proyectos y tu rol en cada uno. Las etiquetas las asigna el administrador.";
+    $("projects").innerHTML = ps.length ? ps.map((p) => {
+      const link = me.admin || (p.roles || []).includes("product_owner");
+      const field = (k, v, ph) => link ? `<input class="short" data-link="${k}" data-p="${esc(p.id)}" value="${esc(v || "")}" placeholder="${ph}" aria-label="${ph}">`
+        : `<code>${esc(v || "—")}</code>`;
+      const outside = people.filter((u) => !p.members.some((m) => m.id === u.id));
+      return `<div class="proj"><div class="top"><b style="font-size:15.5px">${esc(p.name)}</b><code class="muted">${esc(p.id)}</code>
+          <div class="right">${me.admin ? `<button type="button" class="btn line small" data-delp="${esc(p.id)}" data-name="${esc(p.name)}">Eliminar</button>` : `<span class="pill">${esc((p.roles || []).map((r) => ROLE[r] || r).join(" + "))}</span>`}</div></div>
+        <div class="edit"><span class="muted">GitHub</span>${field("github_repo", p.github_repo, "owner/repo")}<span class="muted">Jira</span>${field("jira_project", p.jira_project, "CLAVE")}
+          ${link ? `<button type="button" class="btn ghost small" data-savelink="${esc(p.id)}">Guardar vínculos</button>` : ""}</div>
+        ${me.admin ? p.members.map((m) => `<div class="member"><b>${esc(m.name)}</b>${tagsHtml(m.roles, `data-p="${esc(p.id)}" data-u="${m.id}"`)}
+          <button type="button" class="x" title="Quitar del proyecto" aria-label="Quitar a ${esc(m.name)}" data-rm="${m.id}" data-p="${esc(p.id)}">×</button></div>`).join("")
+          + (outside.length ? `<div class="member"><select data-addsel="${esc(p.id)}" class="btn line small"><option value="">Agregar persona…</option>${outside.map((u) => `<option value="${u.id}">${esc(u.name)}</option>`).join("")}</select>
+            <button type="button" class="btn ghost small" data-add="${esc(p.id)}">Agregar como Desarrollador</button><span class="muted">luego ajusta sus etiquetas</span></div>` : "")
+          : ""}
+      </div>`;
+    }).join("") : `<div class="empty">${me.admin ? "Aún no hay proyectos. Agrega el primero abajo." : "Aún no tienes un rol en ningún proyecto."}</div>`;
+  }
+  async function projectCall(path, opts, done) {
+    try { await api(path, opts); if (done) toast(done); } catch (err) { alert(err.message); }
+    org = await api("org").catch(() => org); renderOrg(); loadProjects();
+  }
+  $("projects").addEventListener("click", (e) => {
+    const t = e.target.closest("button");
+    if (!t) return;
+    if (t.dataset.tag) {
+      const roles = [...t.parentElement.querySelectorAll("[aria-pressed=true]")].map((b) => b.dataset.tag);
+      const next = roles.includes(t.dataset.tag) ? roles.filter((r) => r !== t.dataset.tag) : ROLE_ORDER.filter((r) => r === t.dataset.tag || roles.includes(r));
+      projectCall(`projects/${encodeURIComponent(t.dataset.p)}/members/${t.dataset.u}`, { method: "PUT", body: JSON.stringify({ roles: next }) }, "Etiquetas guardadas.");
+    } else if (t.dataset.rm) {
+      projectCall(`projects/${encodeURIComponent(t.dataset.p)}/members/${t.dataset.rm}`, { method: "DELETE" }, "Persona quitada del proyecto.");
+    } else if (t.dataset.add) {
+      const sel = document.querySelector(`[data-addsel="${CSS.escape(t.dataset.add)}"]`);
+      if (sel.value) projectCall(`projects/${encodeURIComponent(t.dataset.add)}/members/${sel.value}`, { method: "PUT", body: JSON.stringify({ roles: ["developer"] }) }, "Persona agregada.");
+    } else if (t.dataset.savelink) {
+      const id = t.dataset.savelink, get = (k) => document.querySelector(`[data-link="${k}"][data-p="${CSS.escape(id)}"]`).value;
+      projectCall(`projects/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ github_repo: get("github_repo"), jira_project: get("jira_project") }) }, "Vínculos guardados.");
+    } else if (t.dataset.delp) {
+      if (confirm(`¿Eliminar el proyecto «${t.dataset.name}» del Hub? Se quitan sus roles; el índice en Beacon Local no se toca.`))
+        projectCall(`projects/${encodeURIComponent(t.dataset.delp)}`, { method: "DELETE" }, "Proyecto eliminado.");
+    }
+  });
+  $("project-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const body = { id: $("np-id").value.trim(), name: $("np-name").value.trim() };
+    if ($("np-repo").value.trim()) body.github_repo = $("np-repo").value.trim();
+    if ($("np-jira").value.trim()) body.jira_project = $("np-jira").value.trim();
+    await projectCall("projects", { method: "POST", body: JSON.stringify(body) }, "Proyecto agregado.");
+    ["np-id", "np-name", "np-repo", "np-jira"].forEach((id) => ($(id).value = ""));
+  });
 
   // Graduated price: each seat costs the price of its band, the same as in the Hub.
   const monthlyTotal = (n) => plans.reduce((sum, p) => sum + Math.max(0, Math.min(n, p.seats) - p.min_users + 1) * p.price_per_user, 0);

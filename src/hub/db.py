@@ -71,6 +71,13 @@ CREATE TABLE IF NOT EXISTS verifications (
     user_id INTEGER NOT NULL,
     ts REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS operators (
+    id INTEGER PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    created REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS instances (
     id TEXT PRIMARY KEY,
     org_id INTEGER NOT NULL REFERENCES orgs(id),

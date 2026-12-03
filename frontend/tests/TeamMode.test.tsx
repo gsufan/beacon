@@ -245,26 +245,23 @@ describe("modo equipo", () => {
     expect(calls.some((c) => c.path.endsWith("/follows"))).toBe(false);
   });
 
-  it("el administrador contrata cupos y ve el total por tramos antes de confirmar", async () => {
-    const plans = [
-      { id: "equipo", label: "Equipo", min_users: 1, seats: 10, price_per_user: 15000 },
-      { id: "crecimiento", label: "Crecimiento", min_users: 11, seats: 40, price_per_user: 12000 },
-      { id: "empresa", label: "Empresa", min_users: 41, seats: 200, price_per_user: 9000 },
-    ];
+  it("Equipo es de solo lectura: el administrador va al portal y cada persona guarda sus propias cuentas", async () => {
     localStorage.setItem("beacon:session", JSON.stringify(sessionFor(true, {})));
     installFakeServer({
+      "GET /auth/status": () => ({ body: { mode: "team", hub_url: "http://hub.test", portal_url: "http://hub.test" } }),
       "POST /hub/auth/refresh": () => ({ body: sessionFor(true, {}) }),
-      "GET /hub/plans": () => ({ body: { plans } }),
-      "POST /hub/org/plan": () => ({ body: sessionFor(true, {}) }),
+      "GET /hub/users": () => ({ body: { users: [{ id: 2, name: "Diego Dev", github_login: "diego", jira_user: null, active: 1 }] } }),
+      "PATCH /hub/users/2": () => ({ body: { status: "ok" } }),
     });
     const user = userEvent.setup();
     renderApp("/team");
-    const seats = await screen.findByLabelText("Cupos pagados que necesitas");
-    await user.clear(seats);
-    await user.type(seats, "15");
-    expect(await screen.findByText(/210\.000/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Contratar 30 días" }));
-    expect(calls.find((c) => c.path === "/hub/org/plan")?.body).toEqual({ seats: 15 });
+    expect(await screen.findByRole("link", { name: /Administrar en el portal/ })).toHaveAttribute("href", "http://hub.test/portal.html");
+    expect(screen.queryByLabelText("Cupos pagados que necesitas")).not.toBeInTheDocument();
+    const login = await screen.findByPlaceholderText("login");
+    await user.clear(login);
+    await user.type(login, "diego-dev");
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ github_login: "diego-dev", jira_user: "" }));
   });
 
   it("un desarrollador marca una respuesta con errores y el líder técnico la corrige desde Valoraciones", async () => {

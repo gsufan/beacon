@@ -40,6 +40,17 @@ PLANS = {
     "empresa": {"label": "Empresa", "min_users": 41, "seats": 200, "price_per_user": 9000},  # more than 200 is quoted
 }
 MAX_SEATS = PLANS["empresa"]["seats"]
+# The provider's side: monthly fixed costs (team, accounting and tools, the Hub's cloud) and, per customer, one hour of
+# support and the payment gateway's fee (2.89 % plus VAT, on the amount charged with VAT). Values are estimates.
+FIXED_COSTS = 2_060_000
+SUPPORT_PER_CLIENT = 12_000
+VAT = 0.19
+GATEWAY_FEE = 0.0289
+OPERATOR_TTL = 8 * 3600
+ONLINE_WINDOW = 6 * 60  # an installation reports every 2 minutes
+# Account events the provider sees; what each team does in Beacon Local is only counted, never listed.
+COMMERCIAL_EVENTS = ("organización creada", "plan contratado", "instalación registrada", "instalación revocada",
+                     "instalación borrada a distancia")
 
 
 def plan_for(seats: int) -> str:
@@ -50,6 +61,11 @@ def monthly_total(seats: int) -> int:
     """Monthly price of the contracted seats, before VAT."""
     return sum(max(0, min(seats, p["seats"]) - p["min_users"] + 1) * p["price_per_user"]
                for k, p in PLANS.items() if k != "trial")
+
+
+def contribution(total: int) -> int:
+    """What a paying customer leaves each month after its support hour and the gateway's fee."""
+    return round(total - SUPPORT_PER_CLIENT - total * (1 + VAT) * GATEWAY_FEE * (1 + VAT))
 
 
 _PROJECT_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
@@ -95,6 +111,15 @@ class Hub:
         now = int(time.time())
         return sign_token(self.key, {"typ": "license", "org": org["id"], "org_name": org["name"], "plan": org["plan"],
                                      "seats": org["seats"], "iat": now, "exp": int(min(org["period_end"], now + lease))})
+
+    def create_operator(self, email: str, name: str, password: str) -> None:
+        """An account of the provider (Almenara), separate from customer accounts; it only sees the overview."""
+        email = email.strip().lower()
+        if not _EMAIL.match(email) or len(password) < 8:
+            raise ValueError("Correo no válido o contraseña de menos de 8 caracteres.")
+        self.db.execute("INSERT INTO operators (email, name, password_hash, created) VALUES (?,?,?,?) "
+                        "ON CONFLICT (email) DO UPDATE SET name = excluded.name, password_hash = excluded.password_hash",
+                        (email, name.strip(), hash_password(password), time.time()))
 
     def session_response(self, user: dict) -> dict:
         org = self.db.one("SELECT * FROM orgs WHERE id = ?", (user["org_id"],))
@@ -473,12 +498,13 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
 
     @app.get("/users")
     def list_users(user: dict = Depends(current)):
-        rows = db.query("SELECT id, email, name, is_admin, github_login, active FROM users WHERE org_id = ? ORDER BY name",
+        rows = db.query("SELECT id, email, name, is_admin, github_login, jira_user, active FROM users WHERE org_id = ? ORDER BY name",
                         (user["org_id"],))
         paid = paid_users(user["org_id"])
         rows = [{**r, "paid": r["id"] in paid} for r in rows]
-        if not user["admin"]:  # the rest of the team sees names and GitHub logins, not emails
-            rows = [{k: r[k] for k in ("id", "name", "github_login", "active")} for r in rows if r["active"]]
+        if not user["admin"]:  # the rest of the team sees names and GitHub logins, not emails; each person also sees their Jira user
+            rows = [{k: r[k] for k in ("id", "name", "github_login", "active") + (("jira_user",) if r["id"] == user["id"] else ())}
+                    for r in rows if r["active"]]
         return {"users": rows}
 
     @app.patch("/users/{user_id}")
@@ -831,6 +857,65 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
                 return {"repo": repo, "commits": [], "needs_login": True}
             author = person["github_login"]
         return {"repo": repo, "commits": github_call(lambda: gh.commits(repo, author=author))}
+
+    # --- provider overview (Almenara): customers, revenue and installations; never code, questions or people's emails
+    def operator(authorization: str = Header(default="")) -> dict:
+        try:
+            claims = verify_token(hub.public_key, authorization.removeprefix("Bearer ").strip(), "operator")
+        except InvalidTokenError as e:
+            raise HTTPException(401, f"Sesión inválida: {e}")
+        op = db.one("SELECT id, email, name FROM operators WHERE id = ?", (claims["sub"],))
+        if not op:
+            raise HTTPException(401, "La cuenta de operador no existe.")
+        return op
+
+    @app.post("/ops/login")
+    def ops_login(body: LoginBody):
+        op = db.one("SELECT * FROM operators WHERE email = ?", (body.email.strip().lower(),))
+        if not op or not verify_password(body.password, op["password_hash"]):
+            raise HTTPException(401, "Correo o contraseña incorrectos.")
+        token = sign_token(hub.key, {"typ": "operator", "sub": op["id"], "exp": int(time.time()) + OPERATOR_TTL})
+        return {"session": token, "operator": {"name": op["name"], "email": op["email"]}}
+
+    @app.get("/ops/overview")
+    def ops_overview(op: dict = Depends(operator)):
+        now = time.time()
+        clients = []
+        for org in db.query("SELECT * FROM orgs ORDER BY name"):
+            s = org_summary(org)
+            inst = db.query("SELECT last_seen, version FROM instances WHERE org_id = ? AND revoked = 0", (org["id"],))
+            status = "expired" if s["expired"] else "trial" if org["plan"] == "trial" else "active"
+            contact = db.one("SELECT name FROM users WHERE org_id = ? AND is_admin = 1 AND active = 1 ORDER BY id", (org["id"],))
+            clients.append({
+                "id": org["id"], "name": org["name"], "status": status, "plan_label": s["plan_label"], "seats": s["seats"],
+                "seats_used": s["seats_used"], "free_users": s["free_users"], "created": org["created"],
+                "monthly_total": s["monthly_total"] if status == "active" else 0,
+                "contribution": contribution(s["monthly_total"]) if status == "active" else 0,
+                "period_end": org["period_end"], "days_left": s["days_left"], "contact": contact["name"] if contact else "",
+                "projects": db.one("SELECT COUNT(*) AS n FROM projects WHERE org_id = ?", (org["id"],))["n"],
+                "instances": len(inst), "online": sum(1 for i in inst if i["last_seen"] and now - i["last_seen"] < ONLINE_WINDOW),
+                "versions": sorted({i["version"] for i in inst if i["version"]}),
+                "last_activity": db.one("SELECT MAX(ts) AS ts FROM audit WHERE org_id = ?", (org["id"],))["ts"],
+                "uses_7d": db.one("SELECT COUNT(*) AS n FROM audit WHERE org_id = ? AND source = 'local' AND ts >= ?",
+                                  (org["id"], now - 7 * 86400))["n"],
+                "integrations": [n for n, on in (("GitHub", s["github_connected"]), ("Jira", s["jira_connected"]),
+                                                 ("Slack", s["slack_connected"])) if on],
+            })
+        paying = [c for c in clients if c["status"] == "active"]
+        mrr, margin = sum(c["monthly_total"] for c in paying), sum(c["contribution"] for c in paying)
+        marks = ",".join("?" * len(COMMERCIAL_EVENTS))
+        events = db.query(f"SELECT a.ts, a.action, a.detail, o.name AS org FROM audit a JOIN orgs o ON o.id = a.org_id "
+                          f"WHERE a.action IN ({marks}) ORDER BY a.ts DESC LIMIT 30", COMMERCIAL_EVENTS)
+        totals = {
+            "paying": len(paying), "trials": sum(c["status"] == "trial" for c in clients),
+            "expired": sum(c["status"] == "expired" for c in clients), "mrr": mrr, "contribution": margin,
+            "fixed_costs": FIXED_COSTS, "result": margin - FIXED_COSTS,
+            "seats_sold": sum(c["seats"] for c in paying), "seats_used": sum(c["seats_used"] for c in paying),
+            "instances": sum(c["instances"] for c in clients), "online": sum(c["online"] for c in clients),
+            "renewals_7d": sum(1 for c in paying if c["days_left"] <= 7),
+            "break_even_15": -(-FIXED_COSTS // contribution(monthly_total(15))),
+        }
+        return {"operator": op["name"], "totals": totals, "clients": clients, "events": events}
 
     # Public site and customer portal, after every API route so they never shadow one.
     if web_dir:

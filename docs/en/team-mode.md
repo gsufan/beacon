@@ -37,7 +37,7 @@ contracted per month, and their number decides the plan. Each seat costs the pri
 first 10, $12,000 from 11 to 40 and $9,000 from 41 to 200 (plus VAT), so the total never drops as people are added.
 Administrators and anyone with at least one role that works with code take a seat. People who are only Support,
 Product or Observer are free and cannot use the code tools, a rule the server enforces. The license is signed by the Hub; if it expires, Beacon Local blocks queries and documentation until it is
-renewed (the Team page stays available to the administrator). In the prototype the payment is simulated and recorded
+renewed (the customer portal stays available to the administrator). In the prototype the payment is simulated and recorded
 in the audit trail.
 
 ## Board: Kanban, sprint backlog and product backlog
@@ -65,7 +65,7 @@ The "Daily stand-up draft" button writes the person's stand-up in three sections
 their commits since the last working day (Friday on Mondays), local and on GitHub, and their open issues; it adds no
 work that does not appear in that data and can be copied or shared on Slack.
 
-To see "my issues", each person enters their GitHub username (in My work or in Team > People). Without a GitHub token
+To see "my issues", each person enters their GitHub username (in My work or in Team › Your GitHub and Jira accounts). Without a GitHub token
 for the organization, the Hub only reads public repositories, within GitHub's rate limit.
 
 ## Code you follow
@@ -87,8 +87,8 @@ own, so the queue gathers those of the people using the same server.
 
 ## Team integrations
 
-They are set up in Team > Integrations (administrator only); the credentials stay in the Hub and never reach the
-browsers.
+They are set up in the Hub's customer portal, under Integrations (administrator only); the credentials stay in the
+Hub and never reach Beacon Local or the browsers. The administrator can send a test message to Slack.
 
 | Tool | What it does in Beacon | What it needs |
 |---|---|---|
@@ -116,8 +116,8 @@ recent commits: useful to pick up their work, for example, if they went on vacat
 docker compose -f docker-compose.yml -f docker-compose.equipo.yml up -d --build
 ```
 
-Open http://localhost:8000, choose "Create organization" and continue in Team > Projects to add the projects and
-their repositories.
+Open http://localhost:8000 and choose "Create organization". Then, in the customer portal (http://localhost:8100/portal.html),
+add the projects with their repositories under Projects and roles.
 
 ### Without Docker
 
@@ -140,11 +140,32 @@ not accept a different one unless it is changed by hand. It can also be set with
 
 At its own address the Hub also serves the public site (http://localhost:8100) and the customer portal
 (http://localhost:8100/portal.html). On the site, the form creates the organization with the 30-day trial or contracts
-a plan (simulated payment). In the portal, each person signs in with their Beacon account; the administrator sees the
-license, the monthly total, the people, the installations with their last heartbeat, the integrations and the activity
-Beacon Local reports, changes plan and sets the address of Beacon Local on their network for the "Open Beacon" button.
-Beacon Local's Team page links to the portal; inside Docker, the address the browser uses is set with
-`BEACON_HUB_PORTAL_URL`. The site files come from the `site/` folder (or `BEACON_HUB_WEB`).
+a plan (simulated payment). In the portal, each person signs in with their Beacon account. There the administrator
+manages the whole account, because the Hub is where it is validated: plan and seats, people and invitations (and
+removing them), projects with their GitHub repository or Jira project, role tags, integrations, registered computers
+(and revoking them) and the activity Beacon Local reports. It also sets the address of Beacon Local on their network
+for the "Open Beacon" button. A Product Owner links the repository and Jira project of their projects there.
+
+Beacon Local's Team page is read-only: it shows the plan, the projects with each person's role tags and the audit
+trail, and lets each person enter their own GitHub and Jira accounts. For the administrator it has a "Manage in the
+portal" button; inside Docker, the portal address the browser uses is set with `BEACON_HUB_PORTAL_URL`. The site files
+come from the `site/` folder (or `BEACON_HUB_WEB`).
+
+### Registering the computer
+
+People are linked to the Hub when they sign in. In addition, the computer Beacon Local runs on is registered once: the
+administrator uses "Register this computer" in Beacon Local's notice (each person can register their own as personal).
+That computer then gets its own license even when nobody is signed in, shows up in the portal with its last contact
+and version, and can be revoked by the administrator: on its next contact it wipes its indexes, documentation, clones
+and credentials, and stops serving.
+
+### Almenara's panel (the provider)
+
+At `/operador.html`, the Hub shows the company that sells Beacon its customers: how many pay and how many are on trial,
+monthly revenue, the month's result against fixed costs, the break-even point and, per customer, its plan, seats,
+expiry, computers online and version, and how many actions Beacon Local reported that week. It never shows code,
+questions or the customer team's emails. Operator accounts are separate from customer accounts and are created with
+`beacon-hub operador --email <email> --name <name>`.
 
 ## Audit trail
 
