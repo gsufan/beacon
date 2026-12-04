@@ -10,6 +10,7 @@ on:
       - "pyproject.toml"
       - "setup.py"
       - "requirements.txt"
+      - "requirements.in"
       - "src/**"
       - "frontend/**"
       - "tools/check_package.py"

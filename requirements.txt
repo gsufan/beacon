@@ -1,29 +1,114 @@
+# Every dependency, direct and indirect, pinned to the versions the tests pass with (Python 3.10 to 3.12,
+# Windows, macOS and Linux). Do not edit by hand: change requirements.in and regenerate with
+#   uv pip compile requirements.in --universal --python-version 3.10 --no-header --no-annotate -o requirements.txt
+# (uv keeps the versions already listed here unless the new requirements need others).
+aiohappyeyeballs==2.7.1
+aiohttp==3.14.3
+aiosignal==1.4.0
+annotated-doc==0.0.5
+annotated-types==0.8.0
+anyio==4.14.2
+asgiref==3.12.1
+async-timeout==5.0.1 ; python_full_version < '3.11'
+attrs==26.1.0
+backoff==2.2.1
+bcrypt==5.0.0
+build==1.5.0
+certifi==2026.7.22
+cffi==2.1.1 ; platform_python_implementation != 'PyPy'
+charset-normalizer==3.4.9
+chroma-hnswlib==0.7.6
 chromadb==0.5.23
-posthog==4.8.0
-ollama==0.4.4
+click==8.5.0
+colorama==0.4.6 ; os_name == 'nt' or sys_platform == 'win32'
+coloredlogs==15.0.1 ; python_full_version < '3.11'
+cryptography==50.0.2
+distro==1.9.0
+durationpy==0.10
+exceptiongroup==1.3.2 ; python_full_version < '3.11'
 fastapi==0.142.2
-starlette==1.7.0  # earlier versions had known CVEs
-uvicorn==0.32.1
-gitpython==3.1.62  # earlier versions had known CVEs
-pydantic==2.10.3
-pyyaml==6.0.2
-typer==0.27.2  # 0.15.1 failed on --help with click>=8.2 (Parameter.make_metavar)
-click==8.5.0  # 8.1.x had a known CVE
-rich==13.9.4
-cryptography==50.0.2  # Ed25519 signatures of sessions and licenses (Hub and Local)
-
-# Indirect dependencies (of chromadb, via kubernetes) pinned to versions with no known
-# vulnerabilities according to pip-audit.
-urllib3==2.8.0
+filelock==3.32.2
+flatbuffers==25.12.19
+frozenlist==1.8.0
+fsspec==2026.7.0
+gitdb==4.0.12
+gitpython==3.1.62
+googleapis-common-protos==1.75.0
+grpcio==1.83.0
+h11==0.16.0
+hf-xet==1.8.0 ; platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64'
+httpcore==1.0.9
+httptools==0.8.0
+httpx==0.27.2
+huggingface-hub==0.36.2
+humanfriendly==10.0 ; python_full_version < '3.11'
+idna==3.18
+importlib-metadata==9.0.1 ; python_full_version < '3.10.2'
+importlib-resources==7.1.0
+kubernetes==36.0.0
+markdown-it-py==4.2.0
+mdurl==0.1.2
+mmh3==5.2.1
+mpmath==1.3.0 ; python_full_version < '3.11'
+multidict==6.7.1
+numpy==2.2.6 ; python_full_version < '3.11'
+numpy==2.4.6 ; python_full_version >= '3.11'
 oauthlib==4.0.0
-
-# Required by chunker.py. The versions are paired: tree-sitter 0.23.x breaks the API used by
-# tree-sitter-languages 1.10.2.
+ollama==0.4.4
+onnxruntime==1.23.2 ; python_full_version < '3.11'
+onnxruntime==1.28.0 ; python_full_version >= '3.11'
+opentelemetry-api==1.44.0
+opentelemetry-exporter-otlp-proto-common==1.44.0
+opentelemetry-exporter-otlp-proto-grpc==1.44.0
+opentelemetry-instrumentation==0.65b0
+opentelemetry-instrumentation-asgi==0.65b0
+opentelemetry-instrumentation-fastapi==0.65b0
+opentelemetry-proto==1.44.0
+opentelemetry-sdk==1.44.0
+opentelemetry-semantic-conventions==0.65b0
+opentelemetry-util-http==0.65b0
+orjson==3.11.9
+overrides==7.7.0
+packaging==26.2
+posthog==4.8.0
+propcache==0.5.2
+protobuf==7.35.1
+pycparser==3.11 ; python_full_version < '3.11' and implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
+pycparser==3.12 ; python_full_version >= '3.11' and implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
+pydantic==2.10.3
+pydantic-core==2.27.1
+pygments==2.20.0
+pypika==0.51.1
+pyproject-hooks==1.2.0
+pyreadline3==3.5.6 ; python_full_version < '3.11' and sys_platform == 'win32'
+python-dateutil==2.9.0.post0
+python-dotenv==1.2.3
+pyyaml==6.0.2
+requests==2.34.2
+requests-oauthlib==2.0.0
+rich==13.9.4
+shellingham==1.5.4
+six==1.17.0
+smmap==5.0.3
+sniffio==1.3.1
+starlette==1.7.0
+sympy==1.14.0 ; python_full_version < '3.11'
+tenacity==9.1.4
+tokenizers==0.20.3
+tomli==2.4.1 ; python_full_version < '3.11'
+tqdm==4.70.0
 tree-sitter==0.21.3
 tree-sitter-languages==1.10.2
-
-# Indirect dependencies of chromadb: opentelemetry 1.46 changed get_logger and breaks fastapi's telemetry.
-opentelemetry-api==1.44.0
-opentelemetry-sdk==1.44.0
-opentelemetry-exporter-otlp-proto-grpc==1.44.0
-opentelemetry-instrumentation-fastapi==0.65b0
+typer==0.27.2
+typing-extensions==4.16.0
+typing-inspection==0.4.4
+urllib3==2.8.0
+uvicorn==0.32.1
+uvloop==0.23.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
+watchfiles==1.2.0
+websocket-client==1.9.0
+websockets==16.1.1 ; python_full_version < '3.11'
+websockets==17.0.1 ; python_full_version >= '3.11'
+wrapt==2.3.0
+yarl==1.24.5
+zipp==4.1.2 ; python_full_version < '3.10.2'

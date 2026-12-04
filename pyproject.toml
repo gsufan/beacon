@@ -1,10 +1,10 @@
 [project]
 name = "beacon"
-version = "0.3.8"
+version = "0.3.9"
 description = "Centro de apoyo al desarrollador: RAG sobre modelos locales para comprender y documentar el código, con modo equipo (Beacon Hub)"
 readme = "README.md"
 license = { file = "LICENSE" }
-# <3.13: tree-sitter-languages 1.10.2 (requirements.txt) publishes no wheels for Python 3.13+, so
+# <3.13: tree-sitter-languages 1.10.2 (requirements.in) publishes no wheels for Python 3.13+, so
 # installation would fail. On Windows, 3.12 also needs a C++ compiler (chroma-hnswlib publishes no wheel for
 # it), so 3.10 or 3.11 is recommended there. Docker uses 3.11.
 requires-python = ">=3.10,<3.13"
