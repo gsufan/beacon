@@ -419,4 +419,20 @@ describe("modo equipo", () => {
     await user.click(screen.getAllByRole("button", { name: "Registrar" }).at(-1)!);
     expect(await screen.findByText(/Ya hay una computadora activa llamada/)).toBeInTheDocument();
   });
+
+  it("un nombre con HTML o código se muestra como texto y no se ejecuta", async () => {
+    const evil = '<img src=x onerror="window.__xss=1">';
+    localStorage.setItem("beacon:session", JSON.stringify(sessionFor(true, {})));
+    installFakeServer({
+      "GET /hub/projects": () => ({ body: { projects: [{ id: "api", name: `<b>${evil}</b>`, github_repo: null, jira_project: null, roles: ["admin"],
+        members: [{ id: 3, name: evil, github_login: null, roles: ["developer"] }] }] } }),
+      "GET /hub/users": () => ({ body: { users: [] } }),
+      "GET /hub/audit": () => ({ body: { events: [] } }),
+    });
+    const { container } = renderApp("/team");
+    expect(await screen.findByText(evil)).toBeInTheDocument();
+    expect(screen.getByText(`<b>${evil}</b>`)).toBeInTheDocument();
+    expect(container.querySelector("img[src='x']")).toBeNull();
+    expect((window as unknown as { __xss?: number }).__xss).toBeUndefined();
+  });
 });

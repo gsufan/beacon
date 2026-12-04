@@ -182,7 +182,7 @@ def _entry_to_raw(entry: ProjectEntry) -> dict:
 def _same_path(a: Optional[str], b: Optional[str]) -> bool:
     if not a or not b:
         return False
-    norm = lambda p: os.path.normcase(os.path.realpath(p)).rstrip("\/")  # noqa: E731
+    norm = lambda p: os.path.normcase(os.path.realpath(p)).rstrip("\\/")  # noqa: E731
     return norm(a) == norm(b)
 
 

@@ -106,6 +106,11 @@ def contribution(total: int) -> int:
     return round(total - SUPPORT_PER_CLIENT - total * (1 + VAT) * GATEWAY_FEE * (1 + VAT))
 
 
+def _name_key(name: str) -> str:
+    """How two names are compared: without case or extra spaces."""
+    return " ".join(name.split()).casefold()
+
+
 _PROJECT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")  # the same rule as Beacon Local
 # Actions reported by Beacon Local that the team hears about in Slack (queries are not announced).
 _NOTIFY_LOCAL = {"sincronización": ":arrows_counterclockwise:", "proyecto quitado de Beacon Local": ":wastebasket:",
@@ -364,15 +369,16 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
         email = body.email.strip().lower()
         if not _EMAIL.match(email):
             raise HTTPException(400, "Correo no válido.")
-        if db.one("SELECT id FROM users WHERE email = ?", (email,)):
-            raise HTTPException(409, "Ya existe una cuenta con ese correo.")
-        now = time.time()
-        org_id = db.execute("INSERT INTO orgs (name, plan, seats, period_end, created) VALUES (?,?,?,?,?)",
-                            (body.org_name.strip(), "trial", PLANS["trial"]["seats"], now + TRIAL_DAYS * 86400, now))
-        user_id = db.execute("INSERT INTO users (org_id, email, name, password_hash, is_admin, created) VALUES (?,?,?,?,1,?)",
-                             (org_id, email, body.name.strip(), hash_password(body.password), now))
-        user = db.one("SELECT * FROM users WHERE id = ?", (user_id,))
-        db.audit(org_id, user, "organización creada", detail=f"prueba de {TRIAL_DAYS} días")
+        now, password_hash = time.time(), hash_password(body.password)
+        with db.transaction():
+            if db.one("SELECT id FROM users WHERE email = ?", (email,)):
+                raise HTTPException(409, "Ya existe una cuenta con ese correo.")
+            org_id = db.execute("INSERT INTO orgs (name, plan, seats, period_end, created) VALUES (?,?,?,?,?)",
+                                (body.org_name.strip(), "trial", PLANS["trial"]["seats"], now + TRIAL_DAYS * 86400, now))
+            user_id = db.execute("INSERT INTO users (org_id, email, name, password_hash, is_admin, created) VALUES (?,?,?,?,1,?)",
+                                 (org_id, email, " ".join(body.name.split()), password_hash, now))
+            user = db.one("SELECT * FROM users WHERE id = ?", (user_id,))
+            db.audit(org_id, user, "organización creada", detail=f"prueba de {TRIAL_DAYS} días")
         return hub.session_response(user)
 
     @app.post("/auth/login")
@@ -409,16 +415,18 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
 
     @app.post("/invitations/accept", status_code=201)
     def accept_invitation(body: AcceptBody):
-        inv = db.one("SELECT * FROM invitations WHERE code = ? AND used = 0", (body.code.strip(),))
-        if not inv:
-            raise HTTPException(404, "La invitación no existe o ya se usó.")
-        if db.one("SELECT id FROM users WHERE email = ?", (inv["email"],)):
-            raise HTTPException(409, "Ya existe una cuenta con ese correo.")
-        user_id = db.execute("INSERT INTO users (org_id, email, name, password_hash, created) VALUES (?,?,?,?,?)",
-                             (inv["org_id"], inv["email"], body.name.strip(), hash_password(body.password), time.time()))
-        db.execute("UPDATE invitations SET used = 1 WHERE code = ?", (inv["code"],))
-        user = db.one("SELECT * FROM users WHERE id = ?", (user_id,))
-        db.audit(inv["org_id"], user, "invitación aceptada")
+        password_hash = hash_password(body.password)
+        with db.transaction():
+            inv = db.one("SELECT * FROM invitations WHERE code = ? AND used = 0", (body.code.strip(),))
+            if not inv:
+                raise HTTPException(404, "La invitación no existe o ya se usó.")
+            if db.one("SELECT id FROM users WHERE email = ?", (inv["email"],)):
+                raise HTTPException(409, "Ya existe una cuenta con ese correo.")
+            user_id = db.execute("INSERT INTO users (org_id, email, name, password_hash, created) VALUES (?,?,?,?,?)",
+                                 (inv["org_id"], inv["email"], " ".join(body.name.split()), password_hash, time.time()))
+            db.execute("UPDATE invitations SET used = 1 WHERE code = ?", (inv["code"],))
+            user = db.one("SELECT * FROM users WHERE id = ?", (user_id,))
+            db.audit(inv["org_id"], user, "invitación aceptada")
         notify(inv["org_id"], f":wave: {user['name']} se unió al equipo en Beacon.")
         return hub.session_response(user)
 
@@ -432,18 +440,19 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
         """Contracts or renews paid seats; their number decides the plan and the price. A new or expired subscription, or
         the same seats, adds 30 days; changing the seats of an active one keeps its end date (a real gateway would charge
         the difference). There is no payment gateway: the payment is simulated and recorded."""
-        org = db.one("SELECT * FROM orgs WHERE id = ?", (user["org_id"],))
-        used = len(paid_users(org["id"]))
-        if body.seats < used:
-            raise HTTPException(409, f"La organización tiene {used} personas que ocupan un cupo pagado. Contrata al menos {used} "
-                                     "cupos, o cambia algunas a un rol de colaborador.")
-        plan, total, now = plan_for(body.seats), monthly_total(body.seats), time.time()
-        subscribed = org["plan"] != "trial" and org["period_end"] > now
-        if not subscribed:
-            period_end = now + 30 * 86400
-        else:
-            period_end = org["period_end"] + (30 * 86400 if body.seats == org["seats"] else 0)
-        db.execute("UPDATE orgs SET plan = ?, seats = ?, period_end = ? WHERE id = ?", (plan, body.seats, period_end, org["id"]))
+        with db.transaction():
+            org = db.one("SELECT * FROM orgs WHERE id = ?", (user["org_id"],))
+            used = len(paid_users(org["id"]))
+            if body.seats < used:
+                raise HTTPException(409, f"La organización tiene {used} personas que ocupan un cupo pagado. Contrata al menos {used} "
+                                         "cupos, o cambia algunas a un rol de colaborador.")
+            plan, total, now = plan_for(body.seats), monthly_total(body.seats), time.time()
+            subscribed = org["plan"] != "trial" and org["period_end"] > now
+            if not subscribed:
+                period_end = now + 30 * 86400
+            else:
+                period_end = org["period_end"] + (30 * 86400 if body.seats == org["seats"] else 0)
+            db.execute("UPDATE orgs SET plan = ?, seats = ?, period_end = ? WHERE id = ?", (plan, body.seats, period_end, org["id"]))
         db.audit(org["id"], user, "plan contratado", detail=f"{PLANS[plan]['label']}, {body.seats} cupos, ${f'{total:,}'.replace(',', '.')} al mes más IVA (pago simulado)")
         notify(org["id"], f":white_check_mark: Plan {PLANS[plan]['label']} activo en Beacon con {body.seats} cupos.")
         return hub.session_response(db.one("SELECT * FROM users WHERE id = ?", (user["id"],)))
@@ -510,14 +519,16 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
         if not body.personal and not user["admin"]:
             raise HTTPException(403, "Solo un administrador registra una instalación compartida.")
         name = " ".join(body.name.split())
-        taken = [r["name"] for r in db.query("SELECT name FROM instances WHERE org_id = ? AND revoked = 0", (user["org_id"],))]
-        if name.casefold() in (t.casefold() for t in taken):
-            raise HTTPException(409, f"Ya hay una computadora activa llamada «{name}» en tu organización. Usa otro nombre, "
-                                     f"por ejemplo con el lugar o la persona: «{name} (sala 2)».")
         instance_id, secret = new_code(12), new_code(24)
-        db.execute("INSERT INTO instances (id, org_id, user_id, name, secret_hash, created, last_seen) VALUES (?,?,?,?,?,?,?)",
-                   (instance_id, user["org_id"], user["id"] if body.personal else None, name,
-                    hash_password(secret), time.time(), time.time()))
+        secret_hash = hash_password(secret)
+        with db.transaction():
+            taken = [r["name"] for r in db.query("SELECT name FROM instances WHERE org_id = ? AND revoked = 0", (user["org_id"],))]
+            if _name_key(name) in {_name_key(t) for t in taken}:
+                raise HTTPException(409, f"Ya hay una computadora activa llamada «{name}» en tu organización. Usa otro nombre, "
+                                         f"por ejemplo con el lugar o la persona: «{name} (sala 2)».")
+            db.execute("INSERT INTO instances (id, org_id, user_id, name, secret_hash, created, last_seen) VALUES (?,?,?,?,?,?,?)",
+                       (instance_id, user["org_id"], user["id"] if body.personal else None, name,
+                        secret_hash, time.time(), time.time()))
         db.audit(user["org_id"], user, "instalación registrada", detail=f"{name} ({'personal' if body.personal else 'compartida'})")
         return {"instance_id": instance_id, "secret": secret, "public_key": hub.public_key}
 
@@ -578,10 +589,11 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
         changes = body.model_dump(exclude_none=True)
         becomes_active = target["active"] if body.active is None else body.active
         becomes_admin = target["is_admin"] if body.is_admin is None else body.is_admin
-        if becomes_active and becomes_admin:
-            require_seat(user["org_id"], user_id)
-        for field, value in changes.items():
-            db.execute(f"UPDATE users SET {field} = ? WHERE id = ?", (value.strip() if isinstance(value, str) else int(value), user_id))
+        with db.transaction():
+            if becomes_active and becomes_admin:
+                require_seat(user["org_id"], user_id)
+            for field, value in changes.items():
+                db.execute(f"UPDATE users SET {field} = ? WHERE id = ?", (value.strip() if isinstance(value, str) else int(value), user_id))
         db.audit(user["org_id"], user, "usuario modificado", detail=f"{target['name']}: {', '.join(changes)}")
         if body.active is False:
             # Offboarding: no roles left, and the installations on that person's own machine are wiped on their next contact.
@@ -600,13 +612,14 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
         email = body.email.strip().lower()
         if not _EMAIL.match(email):
             raise HTTPException(400, "Correo no válido.")
-        if db.one("SELECT id FROM users WHERE email = ?", (email,)):
-            raise HTTPException(409, "Ya existe una cuenta con ese correo.")
-        if db.one("SELECT code FROM invitations WHERE org_id = ? AND email = ? AND used = 0", (user["org_id"], email)):
-            raise HTTPException(409, "Ya hay una invitación pendiente para ese correo: está en la lista de invitaciones, con su código.")
         code = new_code()
-        db.execute("INSERT INTO invitations (code, org_id, email, created_by, created) VALUES (?,?,?,?,?)",
-                   (code, user["org_id"], email, user["id"], time.time()))
+        with db.transaction():
+            if db.one("SELECT id FROM users WHERE email = ?", (email,)):
+                raise HTTPException(409, "Ya existe una cuenta con ese correo.")
+            if db.one("SELECT code FROM invitations WHERE org_id = ? AND email = ? AND used = 0", (user["org_id"], email)):
+                raise HTTPException(409, "Ya hay una invitación pendiente para ese correo: está en la lista de invitaciones, con su código.")
+            db.execute("INSERT INTO invitations (code, org_id, email, created_by, created) VALUES (?,?,?,?,?)",
+                       (code, user["org_id"], email, user["id"], time.time()))
         db.audit(user["org_id"], user, "invitación enviada", detail=email)
         return {"code": code, "email": email}
 
@@ -635,26 +648,28 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
 
     def same_name(org_id: int, name: str, except_id: Optional[str] = None) -> None:
         for row in db.query("SELECT id, name FROM projects WHERE org_id = ?", (org_id,)):
-            if row["id"] != except_id and row["name"].strip().casefold() == name.strip().casefold():
+            if row["id"] != except_id and _name_key(row["name"]) == _name_key(name):
                 raise HTTPException(409, f"Ya hay un proyecto llamado «{row['name']}» (identificador {row['id']}). Usa otro nombre.")
 
     @app.post("/projects", status_code=201)
     def create_project(body: ProjectBody, user: dict = Depends(admin)):
         if not _PROJECT_ID.match(body.id):
             raise HTTPException(400, "Identificador no válido: letras, números, «.», «_» o «-», hasta 64, empezando con letra o número.")
-        if db.one("SELECT id FROM projects WHERE org_id = ? AND id = ?", (user["org_id"], body.id)):
-            raise HTTPException(409, f"El proyecto '{body.id}' ya existe.")
-        same_name(user["org_id"], body.name)
         try:
             repo = normalize_repo(body.github_repo) if body.github_repo else None
             jira_key = normalize_project(body.jira_project) if body.jira_project else None
         except ValueError as e:
             raise HTTPException(400, str(e))
-        db.execute("INSERT INTO projects (org_id, id, name, github_repo, jira_project, created) VALUES (?,?,?,?,?,?)",
-                   (user["org_id"], body.id, body.name.strip(), repo, jira_key, time.time()))
+        with db.transaction():
+            if db.one("SELECT id FROM projects WHERE org_id = ? AND id = ?", (user["org_id"], body.id)):
+                raise HTTPException(409, f"El proyecto '{body.id}' ya existe.")
+            same_name(user["org_id"], body.name)
+            db.execute("INSERT INTO projects (org_id, id, name, github_repo, jira_project, created) VALUES (?,?,?,?,?,?)",
+                       (user["org_id"], body.id, " ".join(body.name.split()), repo, jira_key, time.time()))
         db.audit(user["org_id"], user, "proyecto creado", body.id, repo or jira_key or "")
-        notify(user["org_id"], f":new: Proyecto {body.name.strip()} agregado al equipo en Beacon.")
-        return {"id": body.id, "name": body.name.strip(), "github_repo": repo, "jira_project": jira_key}
+        name = " ".join(body.name.split())
+        notify(user["org_id"], f":new: Proyecto {name} agregado al equipo en Beacon.")
+        return {"id": body.id, "name": name, "github_repo": repo, "jira_project": jira_key}
 
     @app.patch("/projects/{project_id}")
     def patch_project(project_id: str, body: ProjectPatch, user: dict = Depends(current)):
@@ -675,8 +690,9 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
             db.execute("UPDATE projects SET jira_project = ? WHERE org_id = ? AND id = ?", (key, user["org_id"], project_id))
             db.audit(user["org_id"], user, "proyecto de Jira vinculado", project_id, key or "ninguno")
         if body.name:
-            same_name(user["org_id"], body.name, project_id)
-            db.execute("UPDATE projects SET name = ? WHERE org_id = ? AND id = ?", (body.name.strip(), user["org_id"], project_id))
+            with db.transaction():
+                same_name(user["org_id"], body.name, project_id)
+                db.execute("UPDATE projects SET name = ? WHERE org_id = ? AND id = ?", (" ".join(body.name.split()), user["org_id"], project_id))
         return {"status": "ok"}
 
     @app.delete("/projects/{project_id}")
@@ -699,11 +715,12 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
         target = db.one("SELECT * FROM users WHERE id = ? AND org_id = ? AND active = 1", (user_id, user["org_id"]))
         if not target:
             raise HTTPException(404, "Usuario no encontrado.")
-        if R.needs_seat(roles):
-            require_seat(user["org_id"], user_id)
-        db.execute("INSERT INTO memberships (org_id, project_id, user_id, role) VALUES (?,?,?,?) "
-                   "ON CONFLICT (org_id, project_id, user_id) DO UPDATE SET role = excluded.role",
-                   (user["org_id"], project_id, user_id, R.encode(roles)))
+        with db.transaction():
+            if R.needs_seat(roles):
+                require_seat(user["org_id"], user_id)
+            db.execute("INSERT INTO memberships (org_id, project_id, user_id, role) VALUES (?,?,?,?) "
+                       "ON CONFLICT (org_id, project_id, user_id) DO UPDATE SET role = excluded.role",
+                       (user["org_id"], project_id, user_id, R.encode(roles)))
         labels = ", ".join(R.LABELS[r] for r in roles)
         db.audit(user["org_id"], user, "roles asignados", project_id, f"{target['name']}: {R.encode(roles)}")
         notify(user["org_id"], f":busts_in_silhouette: {target['name']} tiene ahora {'los roles' if len(roles) > 1 else 'el rol'} {labels} en {project_id}.")

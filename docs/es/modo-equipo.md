@@ -190,7 +190,8 @@ documentación, los clones y sus credenciales, y deja de atender.
 
 El nombre de la computadora tiene entre 2 y 60 caracteres y no puede repetir el de otra computadora activa de la
 organización, sin distinguir mayúsculas ni espacios extra: el Hub responde «Ya hay una computadora activa llamada…» y
-sugiere agregar el lugar o la persona. Una computadora revocada libera su nombre.
+sugiere agregar el lugar o la persona. Una computadora revocada libera su nombre. La comprobación y el registro van en
+una sola transacción, así que dos registros simultáneos con el mismo nombre no pasan los dos.
 
 ### Límites de lo que se escribe
 
@@ -209,7 +210,7 @@ del máximo, un contador de caracteres.
 | Usuario de GitHub | hasta 39 caracteres: letras, números y guiones |
 | Pregunta | 3 a 4.000 caracteres |
 | Comentario de una valoración | hasta 500 caracteres |
-| Decisión técnica | título de 3 a 200, motivo de 3 a 4.000, hasta 50 archivos |
+| Decisión técnica | título de 3 a 200, motivo de 3 a 4.000, hasta 20 archivos o carpetas |
 | Cupos | 1 a 200; para más, se cotiza |
 
 ### Panel de Almenara (el proveedor)

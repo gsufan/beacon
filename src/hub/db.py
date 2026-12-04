@@ -3,6 +3,7 @@
 import sqlite3
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 SCHEMA = """
@@ -105,7 +106,8 @@ class Database:
         self._conn = sqlite3.connect(str(path), check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA foreign_keys = ON")
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
+        self._in_tx = False
         with self._lock:
             self._conn.executescript(SCHEMA)
             for table, column, kind in MIGRATIONS:
@@ -123,8 +125,30 @@ class Database:
         return rows[0] if rows else None
 
     def execute(self, sql: str, args: tuple = ()) -> int:
-        with self._lock, self._conn:
-            return self._conn.execute(sql, args).lastrowid
+        with self._lock:
+            if self._in_tx:
+                return self._conn.execute(sql, args).lastrowid
+            with self._conn:
+                return self._conn.execute(sql, args).lastrowid
+
+    @contextmanager
+    def transaction(self):
+        """Runs a check and the write that depends on it as one step: other threads wait for the lock and other
+        processes for SQLite's write lock, so two requests cannot both pass the same check."""
+        with self._lock:
+            if self._in_tx:
+                yield
+                return
+            self._conn.execute("BEGIN IMMEDIATE")
+            self._in_tx = True
+            try:
+                yield
+                self._conn.commit()
+            except BaseException:
+                self._conn.rollback()
+                raise
+            finally:
+                self._in_tx = False
 
     def audit(self, org_id: int, user: dict | None, action: str, project_id: str | None = None, detail: str = "",
               source: str = "hub") -> None:

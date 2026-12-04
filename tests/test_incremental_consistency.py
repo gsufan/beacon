@@ -178,3 +178,26 @@ def test_auto_watch_releases_claim_when_sync_raises(monkeypatch):
         assert api._sync_status["demo-watch"]["status"] == "error"
     finally:
         api._sync_status.pop("demo-watch", None)
+
+
+def test_a_commit_that_changes_one_file_reindexes_only_that_file(tmp_path):
+    repo, ctx = _setup(tmp_path)
+    _commit(repo, {"a.py": "def a():\n    return 1\n", "b.py": "def b():\n    return 2\n"}, "init")
+    sent = []
+
+    class _Counting(_FakeOllama):
+        def embed(self, input, **kwargs):
+            sent.extend(input)
+            return super().embed(input, **kwargs)
+
+    idx = CodebaseIndexer(ctx, AI, backend=OllamaBackend(_Counting()))
+    idx.sync()
+    before = idx.collection.get(where={"file_path": "a.py"}, include=["documents"])
+    sent.clear()
+
+    _commit(repo, {"b.py": "def b():\n    return 3\n"}, "cambia b")
+    idx.sync()
+
+    assert sent and all("a.py" not in text and "return 1" not in text for text in sent)
+    assert any("return 3" in text for text in sent)
+    assert idx.collection.get(where={"file_path": "a.py"}, include=["documents"]) == before

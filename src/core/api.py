@@ -825,7 +825,7 @@ class DecisionCreate(BaseModel):
     title: str = Field(..., min_length=3, max_length=200)
     why: str = Field(..., min_length=3, max_length=4000)
     link: str = Field("", max_length=500)
-    files: list[Annotated[str, StringConstraints(max_length=500)]] = Field(default_factory=list, max_length=50)
+    files: list[Annotated[str, StringConstraints(max_length=500)]] = Field(default_factory=list, max_length=decisions.MAX_FILES)
 
 
 @app.get("/projects/{project_id}/decisions")

@@ -185,7 +185,8 @@ and credentials, and stops serving.
 
 The computer's name has 2 to 60 characters and cannot repeat the name of another active computer in the organization,
 ignoring case and extra spaces: the Hub answers that a computer with that name already exists and suggests adding the
-place or the person. A revoked computer frees its name.
+place or the person. A revoked computer frees its name. The check and the registration run in one transaction, so two
+simultaneous registrations with the same name cannot both succeed.
 
 ### Input limits
 
@@ -203,7 +204,7 @@ limit. The interface shows those limits next to each field and, near the maximum
 | GitHub user | up to 39 characters: letters, digits and hyphens |
 | Question | 3 to 4,000 characters |
 | Rating comment | up to 500 characters |
-| Technical decision | title 3 to 200, reason 3 to 4,000, up to 50 files |
+| Technical decision | title 3 to 200, reason 3 to 4,000, up to 20 files or folders |
 | Seats | 1 to 200; more is quoted |
 
 ### Almenara's panel (the provider)

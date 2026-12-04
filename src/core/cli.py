@@ -57,7 +57,7 @@ from core.engine.doc_generator import DocGenerator, IndexOutOfDateError
 from core.engine.rag_engine import RAGEngine
 
 app = typer.Typer(
-    help=tr("Beacon — plataforma de mitigación de deuda técnica", "Beacon — platform to mitigate technical debt"),
+    help=tr("Beacon — centro de apoyo al desarrollador", "Beacon — developer support center"),
     invoke_without_command=True,
 )
 # Redirected output on Windows defaults to a legacy code page that cannot encode the check marks.

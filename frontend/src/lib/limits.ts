@@ -14,7 +14,7 @@ export const LIMITS = {
   comment: 500,
   decisionTitle: { min: 3, max: 200 },
   decisionWhy: { min: 3, max: 4000 },
-  decisionFiles: 50,
+  decisionFiles: 20,
   link: 500,
   githubLogin: 39,
   jiraUser: 128,

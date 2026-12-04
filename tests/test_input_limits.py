@@ -72,8 +72,8 @@ def test_validation_messages_name_the_field_and_the_limit():
     assert validation.message({"type": "missing", "loc": ("body", "question")}) == "Falta la pregunta."
     assert validation.message({"type": "string_too_short", "loc": ("body", "title"), "ctx": {"min_length": 3}}) == \
         "El título debe tener al menos 3 caracteres."
-    assert validation.message({"type": "too_long", "loc": ("body", "files"), "ctx": {"max_length": 50}}) == \
-        "La lista de archivos admite como máximo 50 elementos."
+    assert validation.message({"type": "too_long", "loc": ("body", "files"), "ctx": {"max_length": 20}}) == \
+        "La lista de archivos admite como máximo 20 elementos."
     assert validation.message({"type": "greater_than_equal", "loc": ("body", "seats"), "ctx": {"ge": 1}}) == \
         "La cantidad de cupos debe ser al menos 1."
     assert validation.message({"type": "string_too_short", "loc": ("body", "nuevo"), "ctx": {"min_length": 1}}) == \
@@ -113,3 +113,70 @@ def test_local_validation_messages_are_in_spanish(local):
     assert res.status_code == 422 and res.json()["detail"] == "El nombre debe tener al menos 2 caracteres."
     res = client.post("/projects/web/query", json={"question": "a"})
     assert res.json()["detail"] == "La pregunta debe tener al menos 3 caracteres."
+
+
+# --- Requests at the same time ---
+
+def test_a_check_and_its_write_happen_as_one_step(tmp_path):
+    """Without the transaction, both threads would see no row and insert one each."""
+    import threading
+    import time as _time
+    from hub.db import Database
+    db = Database(tmp_path / "hub.db")
+    db.execute("INSERT INTO orgs (name, plan, seats, period_end, created) VALUES ('A', 'trial', 5, 0, 0)")
+
+    def register():
+        with db.transaction():
+            if not db.one("SELECT id FROM instances WHERE name = 'Servidor'"):
+                _time.sleep(0.05)  # the other thread tries in between
+                db.execute("INSERT INTO instances (id, org_id, name, secret_hash, created) VALUES (?, 1, 'Servidor', 'x', 0)",
+                           (threading.current_thread().name,))
+
+    threads = [threading.Thread(target=register, name=f"t{i}") for i in range(5)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert db.one("SELECT COUNT(*) AS n FROM instances")["n"] == 1
+
+
+def test_a_failed_check_leaves_nothing_half_written(tmp_path):
+    from hub.db import Database
+    db = Database(tmp_path / "hub.db")
+    with pytest.raises(RuntimeError):
+        with db.transaction():
+            db.execute("INSERT INTO orgs (name, plan, seats, period_end, created) VALUES ('A', 'trial', 5, 0, 0)")
+            raise RuntimeError("check failed")
+    assert db.one("SELECT COUNT(*) AS n FROM orgs")["n"] == 0
+    db.execute("INSERT INTO orgs (name, plan, seats, period_end, created) VALUES ('B', 'trial', 5, 0, 0)")  # still usable
+    assert db.one("SELECT COUNT(*) AS n FROM orgs")["n"] == 1
+
+
+def test_simultaneous_registrations_with_the_same_name_leave_one_computer(hub):
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(6) as pool:
+        codes = list(pool.map(lambda _: hub.post("/instances", json={"name": "Servidor"}, headers=hub.admin).status_code, range(6)))
+    assert sorted(codes) == [201] + [409] * 5
+
+
+def test_an_invitation_is_accepted_once(hub):
+    from concurrent.futures import ThreadPoolExecutor
+    code = hub.post("/invitations", json={"email": "ana@acme.cl"}, headers=hub.admin).json()["code"]
+    body = {"code": code, "name": "Ana", "password": "secreta123"}
+    with ThreadPoolExecutor(4) as pool:
+        codes = list(pool.map(lambda _: hub.post("/invitations/accept", json=body).status_code, range(4)))
+    assert codes.count(201) == 1 and all(c in (201, 404, 409) for c in codes)
+
+
+def test_names_with_accents_compare_without_case(hub):
+    assert hub.post("/instances", json={"name": "Computadora Ñuñoa"}, headers=hub.admin).status_code == 201
+    assert hub.post("/instances", json={"name": "COMPUTADORA  ñuñoa"}, headers=hub.admin).status_code == 409
+    assert hub.post("/projects", json={"id": "pagos", "name": "Módulo de Pagos"}, headers=hub.admin).status_code == 201
+    assert hub.post("/projects", json={"id": "pagos2", "name": "módulo  de pagos"}, headers=hub.admin).status_code == 409
+
+
+def test_the_organization_always_keeps_an_administrator(hub):
+    me = hub.get("/me", headers=hub.admin).json()["user"]["sub"]
+    res = hub.patch(f"/users/{me}", json={"is_admin": False}, headers=hub.admin)
+    assert res.status_code == 400 and "No puedes quitarte" in res.json()["detail"]
+    assert hub.patch(f"/users/{me}", json={"active": False}, headers=hub.admin).status_code == 400
