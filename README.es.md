@@ -72,7 +72,7 @@ Necesitas [Git](https://git-scm.com/downloads), [Ollama](https://ollama.com) abi
 **1.** Instala Beacon y descarga los modelos:
 
 ```text
-uv tool install --python 3.11 https://github.com/gsufan/beacon/releases/download/v0.3.8/beacon-0.3.8-py3-none-any.whl
+uv tool install --python 3.11 https://github.com/gsufan/beacon/releases/download/v0.3.9/beacon-0.3.9-py3-none-any.whl
 ollama pull qwen3-embedding:0.6b
 ollama pull llama3:8b
 beacon doctor
