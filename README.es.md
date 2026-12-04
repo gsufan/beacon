@@ -34,7 +34,8 @@
 | 🐞 **Depurar** | «Pega tu error» explica una traza, y «¿Por qué está así?» cuenta la historia de un fragmento |
 | 🔍 **Revisar antes del PR** | Qué depende de tu cambio, qué pruebas faltan, quién puede revisarlo y un borrador de la descripción |
 | 🧭 **Conocer un proyecto** | Qué leer primero, un glosario, quién conoce cada módulo y su factor bus |
-| 👥 **Trabajar en equipo** | Roles por proyecto, respuestas en lenguaje simple para quienes no programan y avisos en Slack |
+| 🧠 **Guardar lo que el equipo sabe** | Las respuestas verificadas y las decisiones del equipo se ofrecen a quien pregunta algo parecido y la IA las recibe como contexto; si cambia el código citado, vuelven a revisión |
+| 👥 **Trabajar en equipo** | Etiquetas de rol por proyecto, tablero del sprint desde Jira o GitHub, respuestas en lenguaje simple para quienes no programan y avisos en Slack |
 
 Puedes usarlo desde la **web**, la **consola**, la **API REST** o tu **editor** (MCP: VS Code, Claude Code y otros).
 

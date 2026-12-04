@@ -98,6 +98,8 @@ Con `beacon serve` corriendo (y la UI ya compilada, ver [instalacion-manual.md](
 
 El tema claro u oscuro se elige en la barra lateral, y las tipografías vienen empaquetadas. En modo equipo, si hay un repositorio de GitHub vinculado, la interfaz carga desde GitHub las fotos de perfil públicas.
 
+En modo equipo se agregan Mi trabajo, Tablero, Panorama y Equipo, según las etiquetas de cada persona, y bajo cada respuesta del chat aparecen «¿Te sirvió?» y, si la IA recibió respuestas verificadas o decisiones del equipo, «Usó conocimiento del equipo». Ver [modo-equipo.md](modo-equipo.md) y el [manual de usuario](https://gsufan.github.io/beacon/Beacon_Manual_de_Usuario.pdf).
+
 Soporta español e inglés (selector en la barra lateral).
 
 ## Cambiar el modelo de lenguaje y su ventana de contexto

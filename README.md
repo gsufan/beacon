@@ -36,7 +36,8 @@
 | 🐞 **Debug** | "Paste your error" explains a stack trace, and "Why is it like this?" tells the history of a piece of code |
 | 🔍 **Review before the PR** | What depends on your change, which tests are missing, who can review it and a draft description |
 | 🧭 **Get to know a project** | What to read first, a glossary, who knows each module and its bus factor |
-| 👥 **Work as a team** | Roles per project, plain-language answers for people who do not program and Slack notices |
+| 🧠 **Keep what the team knows** | Verified answers and team decisions are offered to whoever asks something similar and the AI receives them as context; if the cited code changes, they go back to review |
+| 👥 **Work as a team** | Role tags per project, a sprint board from Jira or GitHub, plain-language answers for people who do not program and Slack notices |
 
 Use it from the **web**, the **console**, the **REST API** or your **editor** (MCP: VS Code, Claude Code and others).
 

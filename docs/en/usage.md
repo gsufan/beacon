@@ -98,6 +98,8 @@ With `beacon serve` running (and the UI already built, see [manual-installation.
 
 The light or dark theme is chosen in the sidebar, and the typefaces are bundled. In team mode, if a GitHub repository is linked, the interface loads the public profile pictures from GitHub.
 
+In team mode, My work, Board, Overview and Team are added according to each person's role tags, and under each chat answer appear "Was it useful?" and, if the AI received verified answers or team decisions, "Used the team's knowledge". See [team-mode.md](team-mode.md) and the [user manual](https://gsufan.github.io/beacon/Beacon_Manual_de_Usuario.pdf) (Spanish).
+
 It supports Spanish and English (selector in the sidebar).
 
 ## Changing the language model and its context window
