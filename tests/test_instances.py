@@ -96,7 +96,7 @@ def test_deactivating_a_person_revokes_their_personal_installation_and_roles(hub
     dev_id, dev_h = res.json()["user"]["sub"], {"Authorization": f"Bearer {res.json()['session']}"}
     hub_client.post("/projects", json={"id": "api", "name": "API"}, headers=hub_client.admin)
     hub_client.put(f"/projects/api/members/{dev_id}", json={"role": "developer"}, headers=hub_client.admin)
-    assert hub_client.post("/instances", json={"name": "x", "personal": False}, headers=dev_h).status_code == 403
+    assert hub_client.post("/instances", json={"name": "Servidor", "personal": False}, headers=dev_h).status_code == 403
     reg = _register(hub_client, personal=True, headers=dev_h)
     instance.save_credentials(reg["instance_id"], reg["secret"], "http://hub")
     _beat(hub_client, reg)

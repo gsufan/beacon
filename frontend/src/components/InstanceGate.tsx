@@ -4,7 +4,8 @@ import { useAuth } from "./AuthProvider";
 import { useLanguage } from "./LanguageSelector";
 import { ApiError } from "../lib/api";
 import { hub } from "../lib/hub";
-import { inputClass, primaryButton, secondaryButton } from "../lib/ui";
+import { LIMITS } from "../lib/limits";
+import { hintClass, inputClass, primaryButton, secondaryButton } from "../lib/ui";
 
 // Full screen when this installation was revoked: its data was already wiped and it no longer serves.
 export function InstanceRevoked() {
@@ -64,7 +65,18 @@ export function InstanceRegisterBanner() {
         <>
           <p className="text-ink-2">{instance.blocked ?? t("instance_register_body")}</p>
           <div className="flex flex-wrap items-center gap-2">
-            <input className={`${inputClass} max-w-xs`} required autoFocus placeholder={t("instance_name")} value={name} onChange={(e) => setName(e.target.value)} />
+            <input
+              className={`${inputClass} max-w-xs`}
+              required
+              autoFocus
+              minLength={LIMITS.instanceName.min}
+              maxLength={LIMITS.instanceName.max}
+              aria-label={t("instance_name")}
+              aria-describedby="instance-name-hint"
+              placeholder={t("instance_name_placeholder")}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
             {isAdmin && (
               <label className="flex items-center gap-1.5 text-[13px]">
                 <input type="checkbox" checked={personal} onChange={(e) => setPersonal(e.target.checked)} /> {t("instance_personal")}
@@ -79,6 +91,7 @@ export function InstanceRegisterBanner() {
               </button>
             )}
           </div>
+          <p id="instance-name-hint" className={hintClass}>{t("hint_instance_name")}</p>
           {error && <p className="text-danger-ink">{error}</p>}
         </>
       )}

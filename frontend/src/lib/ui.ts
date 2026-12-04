@@ -14,3 +14,4 @@ export const tabClass = (active: boolean) =>
   `flex h-[34px] items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition ${
     active ? "bg-accent text-accent-on shadow-sm" : "text-ink-2 hover:bg-surface-2 hover:text-ink"
   }`;
+export const hintClass = "text-xs leading-snug text-muted";

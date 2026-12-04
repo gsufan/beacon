@@ -4,7 +4,8 @@ import { useAuth } from "../components/AuthProvider";
 import { useLanguage } from "../components/LanguageSelector";
 import { ApiError } from "../lib/api";
 import { hub, type AuditEvent, type HubProject, type Org, type TeamUser } from "../lib/hub";
-import { cardClass, inputClass, primaryButton, secondaryButton } from "../lib/ui";
+import { LIMITS } from "../lib/limits";
+import { cardClass, hintClass, inputClass, primaryButton, secondaryButton } from "../lib/ui";
 import { Avatar, RoleBadge } from "../components/Colorful";
 import PageHeader from "../components/PageHeader";
 import Section from "../components/Section";
@@ -110,12 +111,13 @@ export default function Team() {
           <form className={`${cardClass} flex flex-wrap items-end gap-3`} onSubmit={saveIds}>
             <label className="flex flex-col gap-1 text-xs font-semibold text-muted">
               GitHub
-              <input className={`${inputClass} h-9 w-48 font-mono text-[13px]`} placeholder="login" value={ids.github_login} onChange={(e) => setIds({ ...ids, github_login: e.target.value })} />
+              <input className={`${inputClass} h-9 w-48 font-mono text-[13px]`} placeholder="Ej.: diego-munoz" maxLength={LIMITS.githubLogin} pattern="[A-Za-z0-9][A-Za-z0-9\-]*" title={t("hint_github_login")} value={ids.github_login} onChange={(e) => setIds({ ...ids, github_login: e.target.value })} />
+              <span className={`${hintClass} w-48 font-normal`}>{t("hint_github_login")}</span>
             </label>
             {org?.jira_connected && (
               <label className="flex flex-col gap-1 text-xs font-semibold text-muted">
                 Jira
-                <input className={`${inputClass} h-9 w-56 font-mono text-[13px]`} placeholder={t("team_jira_user")} value={ids.jira_user} onChange={(e) => setIds({ ...ids, jira_user: e.target.value })} />
+                <input className={`${inputClass} h-9 w-56 font-mono text-[13px]`} placeholder={t("team_jira_user")} maxLength={LIMITS.jiraUser} value={ids.jira_user} onChange={(e) => setIds({ ...ids, jira_user: e.target.value })} />
               </label>
             )}
             <button type="submit" className={secondaryButton}>

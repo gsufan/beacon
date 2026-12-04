@@ -12,7 +12,8 @@ import IssueTools, { functionTargets, ImpactView } from "../components/IssueTool
 import SourceCitation from "../components/SourceCitation";
 import { ApiError } from "../lib/api";
 import { hub, isCollaborator, type Commit, type Experts, type HubProject, type Impact, type Issue, type IssuesResponse, type Org, type Standup, type StartIssueResponse } from "../lib/hub";
-import { cardClass, inputClass, primaryButton, secondaryButton, subheadClass } from "../lib/ui";
+import { LIMITS } from "../lib/limits";
+import { cardClass, hintClass, inputClass, primaryButton, secondaryButton, subheadClass } from "../lib/ui";
 
 type Load<T> = { status: "loading" } | { status: "ok"; data: T } | { status: "error"; code: number; message: string };
 type Filter = "mine" | "all" | number;
@@ -62,12 +63,15 @@ function TrackerLoginForm({ source, onSaved }: { source: "github" | "jira"; onSa
           placeholder={source === "jira" ? t("work_jira_user_placeholder") : t("work_github_login_placeholder")}
           value={login}
           onChange={(e) => setLogin(e.target.value)}
+          maxLength={source === "jira" ? LIMITS.jiraUser : LIMITS.githubLogin}
+          pattern={source === "jira" ? undefined : "[A-Za-z0-9][A-Za-z0-9\-]*"}
           required
         />
         <button type="submit" className={primaryButton}>
           {t("settings_save")}
         </button>
       </div>
+      {source !== "jira" && <p className={hintClass}>{t("hint_github_login")}</p>}
       {error && <p className="text-danger-ink">{error}</p>}
     </form>
   );

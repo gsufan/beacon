@@ -13,6 +13,7 @@ import { api, ApiError } from "../lib/api";
 import { isCollaborator } from "../lib/hub";
 import type { AIProviderConfig, AIStatus, QueryResponse } from "../lib/types";
 import PageHeader from "../components/PageHeader";
+import { LIMITS, nearLimit } from "../lib/limits";
 
 interface Turn {
   id: number;
@@ -418,7 +419,7 @@ export default function Chat() {
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) ask(question);
               }}
               rows={2}
-              maxLength={4000}
+              maxLength={LIMITS.question.max}
               disabled={loading || !projectId}
               placeholder={t("chat_placeholder")}
               className="w-full resize-none bg-transparent text-[15px] outline-none placeholder:text-muted disabled:opacity-60"
@@ -426,6 +427,11 @@ export default function Chat() {
             <div className="flex items-center justify-between gap-3">
               <span className="flex flex-wrap items-center gap-3 text-xs text-muted">
                 {t("chat_send_hint")}
+                {nearLimit(question.length, LIMITS.question.max) && (
+                  <span className={question.length >= LIMITS.question.max ? "font-semibold text-danger-ink" : undefined}>
+                    {t("char_count", { n: question.length, max: LIMITS.question.max })}
+                  </span>
+                )}
                 <label className="flex items-center gap-1.5" title={plainForced ? t("chat_plain_forced") : undefined}>
                   <input type="checkbox" checked={plain} disabled={plainForced} onChange={(e) => setPlainChosen(e.target.checked)} />
                   {t("chat_plain")}

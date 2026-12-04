@@ -15,6 +15,7 @@ import git
 
 from core.config import (
     ProjectAlreadyExistsError,
+    check_new_project,
     ProjectEntry,
     add_project,
     delete_project_token,
@@ -63,8 +64,8 @@ def register_project(project_id: str, *, name: Optional[str] = None, repo_path: 
     validate_project_id(project_id)
     if bool(repo_path) == bool(repo_url):
         raise InvalidRequestError("Indica la ruta de un repositorio local o la URL de uno remoto (solo una de las dos).")
-    if load_config().find_project(project_id):
-        raise ProjectAlreadyExistsError(f"El proyecto '{project_id}' ya está registrado.")
+    name = " ".join((name or project_id).split())
+    check_new_project(load_config().projects, project_id, name, repo_path, repo_url)  # before cloning anything
 
     if repo_path:
         if not Path(repo_path).exists():
@@ -87,7 +88,7 @@ def register_project(project_id: str, *, name: Optional[str] = None, repo_path: 
             cloned.remotes.origin.set_url(repo_url)
 
     entry = add_project(ProjectEntry(
-        id=project_id, name=name or project_id, repo_path=resolved_path,
+        id=project_id, name=name, repo_path=resolved_path,
         source_type=source_type, repo_url=repo_url, auto_watch=auto_watch,
     ))
     ensure_project_dirs(entry.id)

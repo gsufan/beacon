@@ -9,18 +9,20 @@ import { api, ApiError, getApiKey, setApiKey } from "../lib/api";
 import type { AIProviderConfig, ProjectCreatePayload, ProjectEntry, SyncStatus, SystemProvider } from "../lib/types";
 import PageHeader from "../components/PageHeader";
 import Section from "../components/Section";
-import { cardClass, inputClass, primaryButton, secondaryButton } from "../lib/ui";
+import { LIMITS } from "../lib/limits";
+import { cardClass, hintClass, inputClass, primaryButton, secondaryButton } from "../lib/ui";
 
 // Servers such as Ollama list untagged models as "<name>:latest".
 function isInstalled(model: string, installed: string[]) {
   return installed.includes(model) || installed.includes(`${model}:latest`);
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="flex min-w-0 flex-col gap-1 text-sm">
       <span className="text-xs font-semibold text-muted">{label}</span>
       {children}
+      {hint && <span className={hintClass}>{hint}</span>}
     </label>
   );
 }
@@ -342,16 +344,20 @@ export default function Settings() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label={t("settings_field_id")}>
+            <Field label={t("settings_field_id")} hint={t("hint_project_id")}>
               <input
+                maxLength={LIMITS.projectId}
+                pattern="[A-Za-z0-9][A-Za-z0-9._\-]*"
                 placeholder={t("settings_id_placeholder")}
                 value={newProject.id}
                 onChange={(e) => setNewProject({ ...newProject, id: e.target.value })}
                 className={`${inputClass} font-mono`}
               />
             </Field>
-            <Field label={t("settings_field_name")}>
+            <Field label={t("settings_field_name")} hint={t("hint_project_name")}>
               <input
+                minLength={LIMITS.name.min}
+                maxLength={LIMITS.name.max}
                 placeholder={t("settings_name_placeholder")}
                 value={newProject.name}
                 onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
@@ -367,19 +373,23 @@ export default function Settings() {
                 value={newProject.repo_path}
                 onChange={(path) => setNewProject({ ...newProject, repo_path: path })}
               />
+              <span className={hintClass}>{t("hint_repo_path")}</span>
             </div>
           ) : (
             <>
-              <Field label={t("settings_field_url")}>
+              <Field label={t("settings_field_url")} hint={t("hint_repo_url")}>
                 <input
+                  maxLength={LIMITS.repoUrl}
                   placeholder={t("settings_url_placeholder")}
                   value={newProject.repo_url}
                   onChange={(e) => setNewProject({ ...newProject, repo_url: e.target.value })}
                   className={inputClass}
                 />
               </Field>
-              <Field label={t("settings_field_token")}>
+              <Field label={t("settings_field_token")} hint={t("hint_token")}>
                 <input
+                  maxLength={LIMITS.token}
+                  autoComplete="off"
                   placeholder={t("settings_token_placeholder")}
                   type="password"
                   value={newProject.auth_token}
@@ -429,8 +439,9 @@ export default function Settings() {
                   ))}
                 </select>
               </Field>
-              <Field label={t("settings_host")}>
+              <Field label={t("settings_host")} hint={t("hint_host")}>
                 <input
+                  maxLength={LIMITS.host}
                   value={aiConfig.host}
                   onChange={(e) => setAiConfig({ ...aiConfig, host: e.target.value })}
                   className={`${inputClass} font-mono`}

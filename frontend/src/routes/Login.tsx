@@ -3,15 +3,17 @@ import { useAuth } from "../components/AuthProvider";
 import { LanguageSelector, useLanguage } from "../components/LanguageSelector";
 import { ApiError } from "../lib/api";
 import { hub } from "../lib/hub";
-import { inputClass, primaryButton } from "../lib/ui";
+import { LIMITS } from "../lib/limits";
+import { hintClass, inputClass, primaryButton } from "../lib/ui";
 
 type Tab = "login" | "signup" | "invite";
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1 text-sm">
       <span className="text-xs font-semibold text-muted">{label}</span>
       {children}
+      {hint && <span className={hintClass}>{hint}</span>}
     </label>
   );
 }
@@ -81,34 +83,35 @@ export default function Login() {
             {tab === "signup" && (
               <>
                 <p className="text-[13px] text-ink-2">{t("login_signup_hint")}</p>
-                <Field label={t("login_org_name")}>
-                  <input className={inputClass} value={form.org_name} onChange={set("org_name")} required minLength={2} />
+                <Field label={t("login_org_name")} hint={t("hint_name")}>
+                  <input className={inputClass} value={form.org_name} onChange={set("org_name")} required minLength={LIMITS.name.min} maxLength={LIMITS.name.max} />
                 </Field>
               </>
             )}
             {tab === "invite" && (
-              <Field label={t("login_code")}>
-                <input className={inputClass} value={form.code} onChange={set("code")} required />
+              <Field label={t("login_code")} hint={t("hint_invite_code")}>
+                <input className={inputClass} value={form.code} onChange={set("code")} required maxLength={LIMITS.inviteCode} autoComplete="off" />
               </Field>
             )}
             {tab !== "login" && (
-              <Field label={t("login_name")}>
-                <input className={inputClass} value={form.name} onChange={set("name")} required minLength={2} />
+              <Field label={t("login_name")} hint={t("hint_name")}>
+                <input className={inputClass} value={form.name} onChange={set("name")} required minLength={LIMITS.name.min} maxLength={LIMITS.name.max} autoComplete="name" />
               </Field>
             )}
             {tab !== "invite" && (
               <Field label={t("login_email")}>
-                <input className={inputClass} type="email" value={form.email} onChange={set("email")} required autoComplete="email" />
+                <input className={inputClass} type="email" value={form.email} onChange={set("email")} required maxLength={LIMITS.email} autoComplete="email" />
               </Field>
             )}
-            <Field label={t("login_password")}>
+            <Field label={t("login_password")} hint={tab === "login" ? undefined : t("hint_password_new")}>
               <input
                 className={inputClass}
                 type="password"
                 value={form.password}
                 onChange={set("password")}
                 required
-                minLength={tab === "login" ? 1 : 8}
+                minLength={tab === "login" ? 1 : LIMITS.password.min}
+                maxLength={LIMITS.password.max}
                 autoComplete={tab === "login" ? "current-password" : "new-password"}
               />
             </Field>

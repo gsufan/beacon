@@ -163,8 +163,8 @@
   <form class="box" id="login-form" novalidate>
     <h1>Ingresa a tu cuenta</h1>
     <p class="muted" style="margin:0">La misma cuenta con la que entras a Beacon en tu organización.</p>
-    <div class="field"><label for="l-email">Correo</label><input id="l-email" type="email" autocomplete="username" required></div>
-    <div class="field"><label for="l-pass">Contraseña</label><input id="l-pass" type="password" autocomplete="current-password" required></div>
+    <div class="field"><label for="l-email">Correo</label><input id="l-email" type="email" autocomplete="username" maxlength="254" required></div>
+    <div class="field"><label for="l-pass">Contraseña</label><input id="l-pass" type="password" autocomplete="current-password" maxlength="128" required></div>
     <div class="err" id="l-err" role="alert"></div>
     <button class="btn primary" style="width:100%;margin-top:18px" id="l-btn">Ingresar</button>
     <p class="muted" style="margin:16px 0 0;text-align:center">¿Tu organización aún no usa Beacon? <a href="index.html#planes">Empieza la prueba de 30 días</a></p>
@@ -205,9 +205,10 @@
           <p class="desc">Corre en la red de la organización: el código, el índice y las preguntas se quedan ahí. El Hub administra las personas, los roles, la licencia, las integraciones y un registro de acciones sin el texto de las preguntas. Lo que alguien comparte en Slack o comenta en una issue pasa por el Hub.</p>
           <div class="local" id="local-box"></div>
           <div class="edit" id="local-edit" hidden>
-            <input id="local-input" placeholder="http://beacon.mi-empresa.local:8000" aria-label="Dirección de Beacon Local">
+            <input id="local-input" placeholder="http://beacon.mi-empresa.local:8000" aria-label="Dirección de Beacon Local" aria-describedby="local-hint" maxlength="200">
             <button class="btn ghost small" id="local-save">Guardar</button>
           </div>
+          <p class="note" id="local-hint" style="margin-top:6px" hidden>Empieza con http:// o https://, hasta 200 caracteres. Se usa para el enlace «Abrir Beacon Local».</p>
           <h3 style="font-size:15px;margin:20px 0 8px">Computadoras registradas</h3>
           <div id="instances"></div>
         </div>
@@ -226,7 +227,7 @@
         <div class="card" id="plan-card" hidden>
           <div class="ch"><h2>Plan</h2></div>
           <div class="plans" id="plans"></div>
-          <form id="seats-form"><div class="field"><label for="seats">Cupos pagados que necesitas</label><input id="seats" type="number" min="1" required></div>
+          <form id="seats-form"><div class="field"><label for="seats">Cupos pagados que necesitas</label><input id="seats" type="number" min="1" max="200" step="1" required aria-describedby="seats-total"></div>
             <p class="desc" id="seats-total" aria-live="polite" style="margin:8px 0 12px"></p><button class="btn primary small" id="seats-go">Contratar</button></form>
           <p class="note">Cada cupo paga el precio de su tramo. Ocupan un cupo los administradores y quienes tienen un rol que trabaja con código; Soporte, Producto y Observador no tienen costo. Pago simulado: es una demostración.</p>
         </div>
@@ -234,7 +235,8 @@
           <div class="ch"><h2>Personas</h2><div class="right"><span class="pill gray" id="people-count"></span></div></div>
           <div class="scroll"><table><thead><tr><th>Nombre</th><th>Correo</th><th>Estado</th><th></th></tr></thead><tbody id="people"></tbody></table></div>
           <form id="invite-form" style="margin-top:14px"><div class="field"><label for="invite-email">Invitar a una persona</label>
-            <input id="invite-email" type="email" placeholder="correo@empresa.cl" required></div>
+            <input id="invite-email" type="email" placeholder="correo@empresa.cl" maxlength="254" required aria-describedby="invite-hint">
+            <p class="note" id="invite-hint" style="margin:4px 0 0">Una invitación pendiente por correo; si ya existe, su código está en la lista de abajo.</p></div>
             <button class="btn primary small" id="invite-go">Crear invitación</button></form>
           <div id="invites"></div>
           <p class="note">La persona entra a Beacon Local, elige «Tengo una invitación» y escribe el código. Dar de baja quita sus roles y revoca las instalaciones de su equipo personal. Los roles se asignan abajo, en Proyectos y roles.</p>
@@ -244,12 +246,12 @@
           <div class="integ" id="integ"></div>
           <div id="integ-forms" hidden>
             <form class="iform" id="f-github"><b>GitHub</b><p class="note" style="margin:2px 0 6px">Token de la organización (opcional): permite repositorios privados y más consultas.</p>
-              <div class="edit" style="margin:0"><input id="gh-token" type="password" placeholder="ghp_..." aria-label="Token de GitHub" autocomplete="off"><button class="btn ghost small">Guardar</button><button type="button" class="btn line small" id="gh-off" hidden>Quitar</button></div></form>
+              <div class="edit" style="margin:0"><input id="gh-token" type="password" maxlength="200" placeholder="ghp_..." aria-label="Token de GitHub" autocomplete="off"><button class="btn ghost small">Guardar</button><button type="button" class="btn line small" id="gh-off" hidden>Quitar</button></div></form>
             <form class="iform" id="f-jira"><b>Jira Cloud</b><p class="note" style="margin:2px 0 6px">Sitio, correo de una cuenta de servicio y su token de API.</p>
-              <div class="edit" style="margin:0"><input id="jira-site" placeholder="https://sitio.atlassian.net" aria-label="Sitio de Jira"><input id="jira-email" type="email" placeholder="correo" aria-label="Correo de Jira"><input id="jira-token" type="password" placeholder="token de API" aria-label="Token de Jira" autocomplete="off"></div>
+              <div class="edit" style="margin:0"><input id="jira-site" maxlength="200" placeholder="https://sitio.atlassian.net" aria-label="Sitio de Jira"><input id="jira-email" type="email" maxlength="200" placeholder="correo" aria-label="Correo de Jira"><input id="jira-token" type="password" maxlength="300" placeholder="token de API" aria-label="Token de Jira" autocomplete="off"></div>
               <div class="edit"><button class="btn ghost small">Conectar</button><button type="button" class="btn line small" id="jira-off" hidden>Desconectar</button></div></form>
             <form class="iform" id="f-slack"><b>Slack</b><p class="note" style="margin:2px 0 6px">Webhook entrante del canal donde el equipo recibe los avisos.</p>
-              <div class="edit" style="margin:0"><input id="slack-hook" type="password" placeholder="https://hooks.slack.com/services/..." aria-label="Webhook de Slack" autocomplete="off"><button class="btn ghost small">Guardar</button></div>
+              <div class="edit" style="margin:0"><input id="slack-hook" type="password" maxlength="300" placeholder="https://hooks.slack.com/services/..." aria-label="Webhook de Slack" autocomplete="off"><button class="btn ghost small">Guardar</button></div>
               <div class="edit" id="slack-on" hidden><button type="button" class="btn line small" id="slack-test">Enviar mensaje de prueba</button><button type="button" class="btn line small" id="slack-off">Desconectar</button></div></form>
           </div>
           <p class="note">Las conexiones las hace el Hub con estas credenciales, que nunca llegan a Beacon Local: Beacon Local las usa a través del Hub.</p>
@@ -262,9 +264,9 @@
       <p class="desc" id="projects-desc"></p>
       <div id="projects"></div>
       <form id="project-form" class="iform" hidden><b>Agregar un proyecto</b>
-        <p class="note" style="margin:2px 0 6px">El identificador es el mismo del proyecto en Beacon Local (por ejemplo, <code>requests</code>).</p>
-        <div class="edit" style="margin:0"><input id="np-id" required placeholder="identificador" aria-label="Identificador"><input id="np-name" required placeholder="nombre" aria-label="Nombre">
-          <input id="np-repo" placeholder="owner/repo (GitHub)" aria-label="Repositorio de GitHub"><input id="np-jira" placeholder="clave de Jira" aria-label="Proyecto de Jira"><button class="btn ghost small">Agregar</button></div>
+        <p class="note" style="margin:2px 0 6px">El identificador es el mismo del proyecto en Beacon Local (por ejemplo, <code>requests</code>): letras, números, «.», «_» o «-», hasta 64 caracteres, empezando con letra o número. El nombre, de 2 a 80 caracteres, no puede repetirse en la organización.</p>
+        <div class="edit" style="margin:0"><input id="np-id" required maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9._\-]*" title="Letras, números, «.», «_» o «-», empezando con letra o número" placeholder="Ej.: requests" aria-label="Identificador"><input id="np-name" required minlength="2" maxlength="80" placeholder="Ej.: Requests" aria-label="Nombre">
+          <input id="np-repo" maxlength="200" placeholder="Ej.: psf/requests" aria-label="Repositorio de GitHub"><input id="np-jira" maxlength="20" placeholder="Ej.: SCRUM" aria-label="Proyecto de Jira"><button class="btn ghost small">Agregar</button></div>
       </form>
     </div>
   </div>
@@ -402,9 +404,9 @@
       ? `<div><div class="muted" style="font-size:12.5px">Dirección en la red de la organización</div><code>${esc(url)}</code></div>
          <div class="right">${state}<a class="btn ghost small" href="${esc(url)}" target="_blank" rel="noreferrer">Abrir</a>${me.admin ? '<button class="btn line small" id="local-change">Cambiar</button>' : ""}</div>`
       : `<div class="muted">${me.admin ? "Aún no se indica la dirección de Beacon Local." : "El administrador aún no indica la dirección de Beacon Local."}</div>`;
-    $("local-edit").hidden = !(me.admin && !url);
+    $("local-edit").hidden = $("local-hint").hidden = !(me.admin && !url);
     const ch = $("local-change");
-    if (ch) ch.onclick = () => { $("local-edit").hidden = false; $("local-input").value = url; $("local-input").focus(); };
+    if (ch) ch.onclick = () => { $("local-edit").hidden = $("local-hint").hidden = false; $("local-input").value = url; $("local-input").focus(); };
   }
   $("local-save").addEventListener("click", async () => {
     try {
@@ -553,7 +555,7 @@
       : "Tus proyectos y tu rol en cada uno. Las etiquetas las asigna el administrador.";
     $("projects").innerHTML = ps.length ? ps.map((p) => {
       const link = me.admin || (p.roles || []).includes("product_owner");
-      const field = (k, v, ph) => link ? `<input class="short" data-link="${k}" data-p="${esc(p.id)}" value="${esc(v || "")}" placeholder="${ph}" aria-label="${ph}">`
+      const field = (k, v, ph) => link ? `<input class="short" maxlength="${k === "jira_project" ? 20 : 200}" data-link="${k}" data-p="${esc(p.id)}" value="${esc(v || "")}" placeholder="${ph}" aria-label="${ph}">`
         : `<code>${esc(v || "—")}</code>`;
       const outside = people.filter((u) => !p.members.some((m) => m.id === u.id));
       return `<div class="proj"><div class="top"><b style="font-size:15.5px">${esc(p.name)}</b><code class="muted">${esc(p.id)}</code>

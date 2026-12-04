@@ -7,7 +7,7 @@ import re
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Optional
+from typing import Annotated, Optional
 
 import httpx
 import uuid
@@ -16,7 +16,7 @@ import git
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from core import assist, decisions, devtools, edition, expertise, feedback, follows, insight, instance, onboarding, paths, review, services, storage, team, verification
 from core.config import (
@@ -39,6 +39,7 @@ from core.monitor import ModelMonitor
 from core.project_lock import ProjectBusyError
 from core.projects import InvalidRepoUrlError, ProjectNotFoundError, get_project, list_projects
 from core.version import VERSION
+from hub import validation
 from hub.security import InvalidTokenError
 
 logger = logging.getLogger("beacon.api")
@@ -66,6 +67,7 @@ async def _lifespan(_app):
 
 
 app = FastAPI(title="Beacon API", version=VERSION, docs_url="/api/docs", redoc_url="/api/redoc", lifespan=_lifespan)
+validation.install(app)  # validation errors in Spanish, naming the field and its limit
 # The compiled interface is served from the same origin as the API; the only legitimate cross-origin
 # is the Vite dev server. "*" is not used (see docs/en/security.md).
 app.add_middleware(
@@ -277,20 +279,24 @@ class QueryResponse(BaseModel):
 
 
 class AIProviderUpdate(BaseModel):
-    provider: str
-    host: str
-    embedding_model: str
-    llm_model: str
+    provider: str = Field(..., max_length=40)
+    host: str = Field(..., min_length=1, max_length=300)
+    embedding_model: str = Field(..., min_length=1, max_length=200)
+    llm_model: str = Field(..., min_length=1, max_length=200)
     llm_num_ctx: Optional[int] = Field(default=None, ge=2048, le=1_000_000)  # None keeps the configured window
 
 
+# Limits of what people type; the interface shows the same ones next to each field.
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)]
+
+
 class ProjectCreate(BaseModel):
-    id: str = Field(..., min_length=1)
-    name: str = Field(..., min_length=1)
+    id: str = Field(..., min_length=1, max_length=64)
+    name: Name
     source_type: str = Field(default="local", pattern="^(local|git)$")
-    repo_path: Optional[str] = None  # required if source_type == "local"
-    repo_url: Optional[str] = None  # required if source_type == "git"
-    auth_token: Optional[str] = None  # optional, only for private git repos
+    repo_path: Optional[str] = Field(None, max_length=1000)  # required if source_type == "local"
+    repo_url: Optional[str] = Field(None, max_length=500)  # required if source_type == "git"
+    auth_token: Optional[str] = Field(None, max_length=500)  # optional, only for private git repos
     auto_watch: bool = False
 
 
@@ -322,7 +328,7 @@ def auth_status():
 
 
 class InstanceRegisterRequest(BaseModel):
-    name: str = Field(..., min_length=1, max_length=80)
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=60)]  # unique among active ones (the Hub checks)
     personal: bool = False
 
 
@@ -819,7 +825,7 @@ class DecisionCreate(BaseModel):
     title: str = Field(..., min_length=3, max_length=200)
     why: str = Field(..., min_length=3, max_length=4000)
     link: str = Field("", max_length=500)
-    files: list[str] = Field(default_factory=list, max_length=50)
+    files: list[Annotated[str, StringConstraints(max_length=500)]] = Field(default_factory=list, max_length=50)
 
 
 @app.get("/projects/{project_id}/decisions")

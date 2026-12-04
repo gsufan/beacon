@@ -7,15 +7,16 @@ import os
 import re
 import time
 from pathlib import Path
-from typing import Optional
+from typing import Annotated, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from core import paths
 from hub import board as B
 from hub import roles as R
+from hub import validation
 from hub.db import Database
 from hub.github import GitHubClient, GitHubError, normalize_repo
 from hub.jira import JiraClient, JiraError, normalize_project, normalize_site
@@ -105,7 +106,7 @@ def contribution(total: int) -> int:
     return round(total - SUPPORT_PER_CLIENT - total * (1 + VAT) * GATEWAY_FEE * (1 + VAT))
 
 
-_PROJECT_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+_PROJECT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")  # the same rule as Beacon Local
 # Actions reported by Beacon Local that the team hears about in Slack (queries are not announced).
 _NOTIFY_LOCAL = {"sincronización": ":arrows_counterclockwise:", "proyecto quitado de Beacon Local": ":wastebasket:",
                  "proyecto registrado en Beacon Local": ":new:"}
@@ -166,40 +167,48 @@ class Hub:
 
 
 # --- request bodies
+# Limits of what people type; the portal and Beacon Local show the same ones next to each field.
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)]
+Email = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, min_length=3, max_length=254)]
+Password = Annotated[str, StringConstraints(min_length=8, max_length=128)]
+InstanceName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=60)]
+GitHubLogin = Annotated[str, StringConstraints(strip_whitespace=True, max_length=39, pattern=r"^$|^[A-Za-z0-9][A-Za-z0-9-]*$")]
+
+
 class SignupBody(BaseModel):
-    org_name: str = Field(..., min_length=2, max_length=80)
-    name: str = Field(..., min_length=2, max_length=80)
-    email: str
-    password: str = Field(..., min_length=8)
+    org_name: Name
+    name: Name
+    email: Email
+    password: Password
 
 
 class LoginBody(BaseModel):
-    email: str
-    password: str
+    email: Email
+    password: str = Field(..., min_length=1, max_length=128)
 
 
 class InviteBody(BaseModel):
-    email: str
+    email: Email
 
 
 class AcceptBody(BaseModel):
-    code: str
-    name: str = Field(..., min_length=2, max_length=80)
-    password: str = Field(..., min_length=8)
+    code: str = Field(..., min_length=1, max_length=64)
+    name: Name
+    password: Password
 
 
 class UserPatch(BaseModel):
-    github_login: Optional[str] = None
-    jira_user: Optional[str] = None
+    github_login: Optional[GitHubLogin] = None
+    jira_user: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=128)]] = None
     is_admin: Optional[bool] = None
     active: Optional[bool] = None
 
 
 class ProjectBody(BaseModel):
-    id: str
-    name: str = Field(..., min_length=1, max_length=80)
-    github_repo: Optional[str] = None
-    jira_project: Optional[str] = None
+    id: str = Field(..., max_length=64)
+    name: Name
+    github_repo: Optional[str] = Field(None, max_length=200)
+    jira_project: Optional[str] = Field(None, max_length=20)
 
 
 class PeopleBody(BaseModel):
@@ -207,9 +216,9 @@ class PeopleBody(BaseModel):
 
 
 class ProjectPatch(BaseModel):
-    name: Optional[str] = None
-    github_repo: Optional[str] = None
-    jira_project: Optional[str] = None
+    name: Optional[Name] = None
+    github_repo: Optional[str] = Field(None, max_length=200)
+    jira_project: Optional[str] = Field(None, max_length=20)
 
 
 class JiraBody(BaseModel):
@@ -260,7 +269,7 @@ class VerificationBody(BaseModel):
 
 
 class InstanceRegister(BaseModel):
-    name: str = Field(..., min_length=1, max_length=80)
+    name: InstanceName
     personal: bool = False
 
 
@@ -274,6 +283,7 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
     app = FastAPI(title="Beacon Hub", docs_url="/api/docs", redoc_url=None)
     db = hub.db
     throttle = LoginThrottle()
+    validation.install(app)
 
     def current(authorization: str = Header(default="")) -> dict:
         token = authorization.removeprefix("Bearer ").strip()
@@ -499,11 +509,16 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
         belongs to the person who registers it and is revoked when that person is deactivated."""
         if not body.personal and not user["admin"]:
             raise HTTPException(403, "Solo un administrador registra una instalación compartida.")
+        name = " ".join(body.name.split())
+        taken = [r["name"] for r in db.query("SELECT name FROM instances WHERE org_id = ? AND revoked = 0", (user["org_id"],))]
+        if name.casefold() in (t.casefold() for t in taken):
+            raise HTTPException(409, f"Ya hay una computadora activa llamada «{name}» en tu organización. Usa otro nombre, "
+                                     f"por ejemplo con el lugar o la persona: «{name} (sala 2)».")
         instance_id, secret = new_code(12), new_code(24)
         db.execute("INSERT INTO instances (id, org_id, user_id, name, secret_hash, created, last_seen) VALUES (?,?,?,?,?,?,?)",
-                   (instance_id, user["org_id"], user["id"] if body.personal else None, body.name.strip(),
+                   (instance_id, user["org_id"], user["id"] if body.personal else None, name,
                     hash_password(secret), time.time(), time.time()))
-        db.audit(user["org_id"], user, "instalación registrada", detail=f"{body.name.strip()} ({'personal' if body.personal else 'compartida'})")
+        db.audit(user["org_id"], user, "instalación registrada", detail=f"{name} ({'personal' if body.personal else 'compartida'})")
         return {"instance_id": instance_id, "secret": secret, "public_key": hub.public_key}
 
     @app.post("/instances/heartbeat")
@@ -587,6 +602,8 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
             raise HTTPException(400, "Correo no válido.")
         if db.one("SELECT id FROM users WHERE email = ?", (email,)):
             raise HTTPException(409, "Ya existe una cuenta con ese correo.")
+        if db.one("SELECT code FROM invitations WHERE org_id = ? AND email = ? AND used = 0", (user["org_id"], email)):
+            raise HTTPException(409, "Ya hay una invitación pendiente para ese correo: está en la lista de invitaciones, con su código.")
         code = new_code()
         db.execute("INSERT INTO invitations (code, org_id, email, created_by, created) VALUES (?,?,?,?,?)",
                    (code, user["org_id"], email, user["id"], time.time()))
@@ -616,12 +633,18 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
                 m["role"] = m["roles"][0] if m["roles"] else None
         return {"projects": rows}
 
+    def same_name(org_id: int, name: str, except_id: Optional[str] = None) -> None:
+        for row in db.query("SELECT id, name FROM projects WHERE org_id = ?", (org_id,)):
+            if row["id"] != except_id and row["name"].strip().casefold() == name.strip().casefold():
+                raise HTTPException(409, f"Ya hay un proyecto llamado «{row['name']}» (identificador {row['id']}). Usa otro nombre.")
+
     @app.post("/projects", status_code=201)
     def create_project(body: ProjectBody, user: dict = Depends(admin)):
         if not _PROJECT_ID.match(body.id):
-            raise HTTPException(400, "Identificador no válido: letras, números, «.», «_» o «-», hasta 64.")
+            raise HTTPException(400, "Identificador no válido: letras, números, «.», «_» o «-», hasta 64, empezando con letra o número.")
         if db.one("SELECT id FROM projects WHERE org_id = ? AND id = ?", (user["org_id"], body.id)):
             raise HTTPException(409, f"El proyecto '{body.id}' ya existe.")
+        same_name(user["org_id"], body.name)
         try:
             repo = normalize_repo(body.github_repo) if body.github_repo else None
             jira_key = normalize_project(body.jira_project) if body.jira_project else None
@@ -652,6 +675,7 @@ def create_app(hub: Hub, web_dir: Optional[Path] = None) -> FastAPI:
             db.execute("UPDATE projects SET jira_project = ? WHERE org_id = ? AND id = ?", (key, user["org_id"], project_id))
             db.audit(user["org_id"], user, "proyecto de Jira vinculado", project_id, key or "ninguno")
         if body.name:
+            same_name(user["org_id"], body.name, project_id)
             db.execute("UPDATE projects SET name = ? WHERE org_id = ? AND id = ?", (body.name.strip(), user["org_id"], project_id))
         return {"status": "ok"}
 

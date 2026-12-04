@@ -4,6 +4,7 @@ import { useAuth } from "./AuthProvider";
 import { useLanguage } from "./LanguageSelector";
 import { ApiError, request } from "../lib/api";
 import type { DocReviewInfo } from "../lib/types";
+import { LIMITS } from "../lib/limits";
 import { primaryButton, secondaryButton } from "../lib/ui";
 
 const STATUS_STYLE: Record<string, string> = {
@@ -120,6 +121,7 @@ export default function DocReview({
               aria-label={t("review_editor")}
               className="min-h-[420px] w-full rounded-lg border border-line-strong bg-surface p-3 font-mono text-[13px] outline-none focus:border-accent"
               value={editing}
+              maxLength={LIMITS.doc}
               onChange={(e) => setEditing(e.target.value)}
             />
             <div className="flex gap-2">

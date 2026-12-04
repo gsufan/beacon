@@ -61,7 +61,7 @@ def test_api_create_project_rejects_dotdot_id(tmp_path):
     repo = tmp_path / "repo"
     repo.mkdir()
     git.Repo.init(repo)
-    r = client.post("/projects", json={"id": "..", "name": "x", "source_type": "local", "repo_path": str(repo)})
+    r = client.post("/projects", json={"id": "..", "name": "Proyecto", "source_type": "local", "repo_path": str(repo)})
     assert r.status_code == 400
 
 

@@ -188,6 +188,30 @@ como personal). Así esa computadora recibe su propia licencia aunque nadie teng
 con su último contacto y versión, y el administrador puede revocarla: en su siguiente contacto borra sus índices, la
 documentación, los clones y sus credenciales, y deja de atender.
 
+El nombre de la computadora tiene entre 2 y 60 caracteres y no puede repetir el de otra computadora activa de la
+organización, sin distinguir mayúsculas ni espacios extra: el Hub responde «Ya hay una computadora activa llamada…» y
+sugiere agregar el lugar o la persona. Una computadora revocada libera su nombre.
+
+### Límites de lo que se escribe
+
+El Hub y Beacon Local validan cada campo y responden con una frase en español que nombra el campo y su límite (por
+ejemplo, «La pregunta debe tener al menos 3 caracteres»). La interfaz muestra esos límites junto a cada campo y, cerca
+del máximo, un contador de caracteres.
+
+| Campo | Límite |
+|---|---|
+| Nombre de la organización, de una persona o de un proyecto | 2 a 80 caracteres |
+| Nombre de la computadora | 2 a 60 caracteres, único entre las activas |
+| Correo | hasta 254 caracteres; una sola invitación pendiente por correo |
+| Contraseña | 8 a 128 caracteres |
+| Identificador de proyecto | hasta 64: letras, números, «.», «_» o «-», empezando con letra o número |
+| Nombre de proyecto | único en la organización (Hub) y en Beacon Local, que tampoco repite la carpeta ni la URL del repositorio |
+| Usuario de GitHub | hasta 39 caracteres: letras, números y guiones |
+| Pregunta | 3 a 4.000 caracteres |
+| Comentario de una valoración | hasta 500 caracteres |
+| Decisión técnica | título de 3 a 200, motivo de 3 a 4.000, hasta 50 archivos |
+| Cupos | 1 a 200; para más, se cotiza |
+
 ### Panel de Almenara (el proveedor)
 
 En `/operador.html`, el Hub muestra a la empresa que vende Beacon sus clientes: cuántos pagan y cuántos están en

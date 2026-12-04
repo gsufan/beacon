@@ -8,7 +8,8 @@ import { useProject } from "../components/ProjectSelector";
 import SourceCitation from "../components/SourceCitation";
 import { ApiError } from "../lib/api";
 import { hub, type CodeHistory, type ErrorExplanation, type PreReview } from "../lib/hub";
-import { cardClass, inputClass, primaryButton, secondaryButton, subheadClass, tabClass, tabListClass } from "../lib/ui";
+import { LIMITS } from "../lib/limits";
+import { cardClass, hintClass, inputClass, primaryButton, secondaryButton, subheadClass, tabClass, tabListClass } from "../lib/ui";
 import PageHeader from "../components/PageHeader";
 
 type Tab = "error" | "why" | "pr";
@@ -60,8 +61,10 @@ function ErrorTab({ projectId }: { projectId: string }) {
           placeholder={t("debug_error_placeholder")}
           rows={9}
           spellCheck={false}
+          maxLength={LIMITS.trace.max}
           className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 font-mono text-xs outline-none placeholder:text-muted focus:border-accent"
         />
+        <span className={hintClass}>{t("hint_trace")}{trace.length >= LIMITS.trace.max * 0.8 && ` · ${t("char_count", { n: trace.length, max: LIMITS.trace.max })}`}</span>
         <button type="submit" className={primaryButton} disabled={trace.trim().length < 3 || run.status === "loading"}>
           {run.status === "loading" ? t("work_loading") : t("debug_error_run")}
         </button>
@@ -135,7 +138,8 @@ function WhyTab({ projectId }: { projectId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
 
-  const canAsk = name.trim().length > 0 || (file.trim().length > 0 && Number(start) > 0);
+  const linesOk = Number(start) > 0 && (!end || Number(end) >= Number(start));
+  const canAsk = name.trim().length > 0 || (file.trim().length > 0 && linesOk);
   const h = run.status === "ok" ? run.data : null;
 
   return (
@@ -149,13 +153,13 @@ function WhyTab({ projectId }: { projectId: string }) {
       >
         <label className="flex flex-col gap-1 text-[13px] font-semibold text-muted">
           {t("debug_why_name")}
-          <input className={`${inputClass} font-mono`} value={name} onChange={(e) => setName(e.target.value)} placeholder={t("debug_why_name_placeholder")} />
+          <input className={`${inputClass} font-mono`} value={name} onChange={(e) => setName(e.target.value)} placeholder={t("debug_why_name_placeholder")} maxLength={LIMITS.whyName} />
         </label>
         <p className="text-xs text-muted">{t("debug_why_or")}</p>
         <div className="flex flex-wrap gap-2">
           <label className="flex min-w-[240px] flex-1 flex-col gap-1 text-[13px] font-semibold text-muted">
             {t("debug_why_file")}
-            <input className={`${inputClass} font-mono`} value={file} onChange={(e) => setFile(e.target.value)} placeholder="src/requests/sessions.py" />
+            <input className={`${inputClass} font-mono`} value={file} onChange={(e) => setFile(e.target.value)} placeholder="src/requests/sessions.py" maxLength={LIMITS.filePath} />
           </label>
           <label className="flex w-24 flex-col gap-1 text-[13px] font-semibold text-muted">
             {t("debug_why_start")}
@@ -163,9 +167,10 @@ function WhyTab({ projectId }: { projectId: string }) {
           </label>
           <label className="flex w-24 flex-col gap-1 text-[13px] font-semibold text-muted">
             {t("debug_why_end")}
-            <input className={inputClass} type="number" min={1} value={end} onChange={(e) => setEnd(e.target.value)} />
+            <input className={inputClass} type="number" min={Math.max(1, Number(start) || 1)} value={end} onChange={(e) => setEnd(e.target.value)} />
           </label>
         </div>
+        <p className={hintClass}>{t("hint_lines")}</p>
         <button type="submit" className={primaryButton} disabled={!canAsk || run.status === "loading"}>
           {run.status === "loading" ? t("work_loading") : t("debug_why_run")}
         </button>
@@ -268,7 +273,8 @@ function PrTab({ projectId }: { projectId: string }) {
         <p className="text-sm text-ink-2">{t("debug_pr_intro")}</p>
         <label className="flex max-w-xs flex-col gap-1 text-[13px] font-semibold text-muted">
           {t("debug_pr_base")}
-          <input className={`${inputClass} font-mono`} value={base} onChange={(e) => setBase(e.target.value)} placeholder="main" />
+          <input className={`${inputClass} font-mono`} value={base} onChange={(e) => setBase(e.target.value)} placeholder="main" maxLength={LIMITS.base} />
+          <span className={`${hintClass} font-normal`}>{t("hint_base")}</span>
         </label>
         <button type="submit" className={primaryButton} disabled={run.status === "loading"}>
           {run.status === "loading" ? t("work_loading") : t("debug_pr_run")}

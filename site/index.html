@@ -430,10 +430,10 @@ docker compose -f docker-compose.yml \
     <div class="m-head"><div><h3 id="m-title"></h3><p class="muted" id="m-sub" style="margin:4px 0 0"></p></div>
       <button type="button" class="x" id="m-x" aria-label="Cerrar">×</button></div>
     <div class="m-body" id="m-fields">
-      <div class="field"><label for="f-org">Nombre de la organización</label><input id="f-org" required autocomplete="organization" placeholder="Ej.: Constructora Andes SpA"><div class="err" id="e-org"></div></div>
-      <div class="field"><label for="f-name">Tu nombre</label><input id="f-name" required autocomplete="name" placeholder="Ej.: Camila Rojas"><div class="err" id="e-name"></div></div>
-      <div class="field"><label for="f-email">Correo de trabajo</label><input id="f-email" type="email" required autocomplete="email" placeholder="nombre@empresa.cl"><div class="err" id="e-email"></div></div>
-      <div class="field hub-only" hidden><label for="f-pass">Contraseña</label><input id="f-pass" type="password" autocomplete="new-password" minlength="8"><div class="hint">Mínimo 8 caracteres. Con ella entras al portal y a Beacon.</div><div class="err" id="e-pass"></div></div>
+      <div class="field"><label for="f-org">Nombre de la organización</label><input id="f-org" required minlength="2" maxlength="80" autocomplete="organization" placeholder="Ej.: Constructora Andes SpA"><div class="err" id="e-org"></div></div>
+      <div class="field"><label for="f-name">Tu nombre</label><input id="f-name" required minlength="2" maxlength="80" autocomplete="name" placeholder="Ej.: Camila Rojas"><div class="err" id="e-name"></div></div>
+      <div class="field"><label for="f-email">Correo de trabajo</label><input id="f-email" type="email" required maxlength="254" autocomplete="email" placeholder="nombre@empresa.cl"><div class="err" id="e-email"></div></div>
+      <div class="field hub-only" hidden><label for="f-pass">Contraseña</label><input id="f-pass" type="password" autocomplete="new-password" minlength="8" maxlength="128"><div class="hint">De 8 a 128 caracteres. Con ella entras al portal y a Beacon.</div><div class="err" id="e-pass"></div></div>
       <div class="field" id="users-field"><label for="f-users">Cupos pagados</label><input id="f-users" type="number" min="1" max="200" inputmode="numeric"><div class="hint" id="h-users"></div></div>
       <div class="summary" id="m-summary" aria-live="polite"></div>
       <p class="muted pages-only" style="margin-top:12px">Simulación académica: no se pide medio de pago y estos datos no se envían a ningún lugar.</p>
@@ -604,8 +604,8 @@ docker compose -f docker-compose.yml \
 
   function validate() {
     const checks = {
-      org: [$("f-org").value.trim().length >= 2, "Escribe el nombre de la organización."],
-      name: [$("f-name").value.trim().length >= 2, "Escribe tu nombre."],
+      org: [$("f-org").value.trim().length >= 2, "Escribe el nombre de la organización (al menos 2 caracteres)."],
+      name: [$("f-name").value.trim().length >= 2, "Escribe tu nombre (al menos 2 caracteres)."],
       email: [/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($("f-email").value.trim()), "Escribe un correo válido, por ejemplo nombre@empresa.cl."],
     };
     if (HUB) checks.pass = [$("f-pass").value.length >= 8, "La contraseña debe tener al menos 8 caracteres."];

@@ -179,6 +179,29 @@ def _entry_to_raw(entry: ProjectEntry) -> dict:
     }
 
 
+def _same_path(a: Optional[str], b: Optional[str]) -> bool:
+    if not a or not b:
+        return False
+    norm = lambda p: os.path.normcase(os.path.realpath(p)).rstrip("\/")  # noqa: E731
+    return norm(a) == norm(b)
+
+
+def check_new_project(projects: list, project_id: str, name: str, repo_path: Optional[str] = None,
+                      repo_url: Optional[str] = None) -> None:
+    """Rejects a project that repeats the id, the name (ignoring case and spaces) or the repository of another one:
+    two entries for the same repository would index it twice and split its verified knowledge."""
+    for p in projects:
+        p = p if isinstance(p, dict) else _entry_to_raw(p)
+        if p.get("id") == project_id:
+            raise ProjectAlreadyExistsError(f"El proyecto '{project_id}' ya está registrado.")
+        if " ".join(str(p.get("name") or "").split()).casefold() == " ".join(name.split()).casefold():
+            raise ProjectAlreadyExistsError(f"Ya hay un proyecto llamado «{p.get('name')}» (identificador {p.get('id')}). Usa otro nombre.")
+        if repo_url and p.get("repo_url") and p["repo_url"].rstrip("/").removesuffix(".git").casefold() == repo_url.rstrip("/").removesuffix(".git").casefold():
+            raise ProjectAlreadyExistsError(f"Ese repositorio ya está registrado como '{p.get('id')}'.")
+        if repo_path and p.get("source_type", "local") == "local" and _same_path(p.get("repo_path"), repo_path):
+            raise ProjectAlreadyExistsError(f"Esa carpeta ya está registrada como '{p.get('id')}'.")
+
+
 def add_project(entry: ProjectEntry, path: Path = CONFIG_PATH) -> ProjectEntry:
     validate_project_id(entry.id)
     with _editing(path) as raw:

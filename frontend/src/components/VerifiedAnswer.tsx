@@ -5,6 +5,7 @@ import { useLanguage } from "./LanguageSelector";
 import MarkdownViewer from "./MarkdownViewer";
 import { ApiError, request } from "../lib/api";
 import type { QueryResponse, VerifiedMatch } from "../lib/types";
+import { LIMITS } from "../lib/limits";
 import { primaryButton, secondaryButton } from "../lib/ui";
 
 // What the team verified or decided that the model was given for this answer.
@@ -91,6 +92,7 @@ export function VerifyAnswerButton({ projectId, question, result }: { projectId:
             aria-label={t("verify_answer_edit")}
             className="min-h-[180px] w-full rounded-lg border border-line-strong bg-surface p-3 text-sm outline-none focus:border-accent"
             value={editing}
+            maxLength={LIMITS.answer}
             onChange={(e) => setEditing(e.target.value)}
           />
           <div className="flex gap-2">

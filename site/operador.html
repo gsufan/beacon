@@ -151,8 +151,8 @@
   <form class="box" id="login-form" novalidate>
     <h1>Panel del proveedor</h1>
     <p class="muted" style="margin:0">Para el equipo de Almenara Software. Los clientes entran por el <a href="portal.html">portal de clientes</a>.</p>
-    <div class="field"><label for="l-email">Correo</label><input id="l-email" type="email" autocomplete="username" required></div>
-    <div class="field"><label for="l-pass">Contraseña</label><input id="l-pass" type="password" autocomplete="current-password" required></div>
+    <div class="field"><label for="l-email">Correo</label><input id="l-email" type="email" autocomplete="username" maxlength="254" required></div>
+    <div class="field"><label for="l-pass">Contraseña</label><input id="l-pass" type="password" autocomplete="current-password" maxlength="128" required></div>
     <div class="err" id="l-err" role="alert"></div>
     <button class="btn primary" style="width:100%;margin-top:18px" id="l-btn">Ingresar</button>
   </form>

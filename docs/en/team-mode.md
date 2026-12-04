@@ -183,6 +183,29 @@ That computer then gets its own license even when nobody is signed in, shows up 
 and version, and can be revoked by the administrator: on its next contact it wipes its indexes, documentation, clones
 and credentials, and stops serving.
 
+The computer's name has 2 to 60 characters and cannot repeat the name of another active computer in the organization,
+ignoring case and extra spaces: the Hub answers that a computer with that name already exists and suggests adding the
+place or the person. A revoked computer frees its name.
+
+### Input limits
+
+The Hub and Beacon Local validate every field and answer with one sentence in Spanish that names the field and its
+limit. The interface shows those limits next to each field and, near the maximum, a character counter.
+
+| Field | Limit |
+|---|---|
+| Organization, person or project name | 2 to 80 characters |
+| Computer name | 2 to 60 characters, unique among active ones |
+| Email | up to 254 characters; one pending invitation per email |
+| Password | 8 to 128 characters |
+| Project identifier | up to 64: letters, digits, ".", "_" or "-", starting with a letter or digit |
+| Project name | unique in the organization (Hub) and in Beacon Local, which also rejects a repeated folder or repository URL |
+| GitHub user | up to 39 characters: letters, digits and hyphens |
+| Question | 3 to 4,000 characters |
+| Rating comment | up to 500 characters |
+| Technical decision | title 3 to 200, reason 3 to 4,000, up to 50 files |
+| Seats | 1 to 200; more is quoted |
+
 ### Almenara's panel (the provider)
 
 At `/operador.html`, the Hub shows the company that sells Beacon its customers: how many pay and how many are on trial,

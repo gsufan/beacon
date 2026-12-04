@@ -320,7 +320,8 @@ describe("modo equipo", () => {
     renderApp("/team");
     expect(await screen.findByRole("link", { name: /Administrar en el portal/ })).toHaveAttribute("href", "http://hub.test/portal.html");
     expect(screen.queryByLabelText("Cupos pagados que necesitas")).not.toBeInTheDocument();
-    const login = await screen.findByPlaceholderText("login");
+    const login = await screen.findByPlaceholderText("Ej.: diego-munoz");
+    expect(login).toHaveAttribute("maxLength", "39");
     await user.clear(login);
     await user.type(login, "diego-dev");
     await user.click(screen.getByRole("button", { name: "Guardar" }));
@@ -399,5 +400,23 @@ describe("modo equipo", () => {
     installFakeServer({ "GET /projects": () => ({ status: 402, body: { detail: "La licencia venció." } }) });
     renderApp();
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/licencia de tu organización venció/));
+  });
+
+  it("el registro de la computadora muestra sus límites y explica un nombre repetido", async () => {
+    localStorage.setItem("beacon:session", JSON.stringify(sessionFor(true, { api: "developer" })));
+    installFakeServer({
+      "GET /auth/status": () => ({ body: { mode: "team", hub_url: "http://hub.test", instance: { registered: false, revoked: false, lease_exp: null, blocked: null } } }),
+      "POST /hub/auth/refresh": () => ({ body: sessionFor(true, { api: "developer" }) }),
+      "POST /auth/instance": () => ({ status: 409, body: { detail: "Ya hay una computadora activa llamada «Computadora del equipo» en tu organización." } }),
+    });
+    const user = userEvent.setup();
+    renderApp("/chat");
+    await user.click(await screen.findByRole("button", { name: "Registrar" }));
+    const name = screen.getByPlaceholderText("Ej.: Computadora del equipo");
+    expect(name).toHaveAttribute("maxLength", "60");
+    expect(screen.getByText(/Entre 2 y 60 caracteres/)).toBeInTheDocument();
+    await user.type(name, "Computadora del equipo");
+    await user.click(screen.getAllByRole("button", { name: "Registrar" }).at(-1)!);
+    expect(await screen.findByText(/Ya hay una computadora activa llamada/)).toBeInTheDocument();
   });
 });

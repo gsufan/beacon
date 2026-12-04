@@ -7,7 +7,8 @@ import { useLanguage } from "../components/LanguageSelector";
 import { useProject } from "../components/ProjectSelector";
 import { ApiError } from "../lib/api";
 import { hub, type Decision, type FeedbackItem, type FeedbackQueue, type Impact, type Insights, type KnowledgeMap, type KnowledgeStats, type SprintSummary, type VerifiedAnswerItem } from "../lib/hub";
-import { cardClass, inputClass, primaryButton, secondaryButton, subheadClass, tabClass, tabListClass } from "../lib/ui";
+import { LIMITS } from "../lib/limits";
+import { cardClass, hintClass, inputClass, primaryButton, secondaryButton, subheadClass, tabClass, tabListClass } from "../lib/ui";
 import PageHeader from "../components/PageHeader";
 
 type Tab = "knowledge" | "sprint" | "gaps" | "impact" | "verified" | "decisions" | "feedback";
@@ -257,10 +258,11 @@ function ImpactTab({ projectId }: { projectId: string }) {
           run();
         }}
       >
-        <input className={`${inputClass} min-w-[260px] flex-1 font-mono`} value={names} onChange={(e) => setNames(e.target.value)} placeholder="parse_dict_header, _encode_files" aria-label={t("pano_impact_label")} />
+        <input className={`${inputClass} min-w-[260px] flex-1 font-mono`} value={names} onChange={(e) => setNames(e.target.value)} placeholder="parse_dict_header, _encode_files" aria-label={t("pano_impact_label")} maxLength={2000} />
         <button type="submit" className={primaryButton} disabled={!names.trim() || state?.status === "loading"}>
           {t("pano_impact_run")}
         </button>
+        <span className={`${hintClass} w-full`}>{t("hint_impact_names")}</span>
       </form>
       {state && <Status load={state}>{(impact) => <ImpactView impact={impact} />}</Status>}
     </div>
@@ -319,12 +321,20 @@ function DecisionsTab({ projectId, canDelete }: { projectId: string; canDelete: 
     <div className="flex flex-col gap-4">
       <p className="text-sm text-ink-2">{t("dec_intro")}</p>
       <form className="flex flex-col gap-2" onSubmit={submit}>
-        <input className={inputClass} placeholder={t("dec_title")} aria-label={t("dec_title")} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-        <textarea className={`${inputClass} min-h-[80px] py-2`} placeholder={t("dec_why")} aria-label={t("dec_why")} value={form.why} onChange={(e) => setForm({ ...form, why: e.target.value })} />
+        <input className={inputClass} placeholder={t("dec_title")} aria-label={t("dec_title")} maxLength={LIMITS.decisionTitle.max} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+        <span className={hintClass}>{t("hint_dec_title")}</span>
+        <textarea className={`${inputClass} min-h-[80px] py-2`} placeholder={t("dec_why")} aria-label={t("dec_why")} maxLength={LIMITS.decisionWhy.max} value={form.why} onChange={(e) => setForm({ ...form, why: e.target.value })} />
+        <span className={hintClass}>{t("hint_dec_why")}{form.why.length >= LIMITS.decisionWhy.max * 0.8 && ` · ${t("char_count", { n: form.why.length, max: LIMITS.decisionWhy.max })}`}</span>
         <div className="flex flex-wrap gap-2">
-          <input className={`${inputClass} min-w-[240px] flex-1 font-mono`} placeholder={t("dec_files")} aria-label={t("dec_files")} value={form.files} onChange={(e) => setForm({ ...form, files: e.target.value })} />
-          <input className={`${inputClass} min-w-[240px] flex-1`} placeholder={t("dec_link")} aria-label={t("dec_link")} value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} />
-          <button type="submit" className={primaryButton} disabled={form.title.trim().length < 3 || form.why.trim().length < 3}>
+          <label className="flex min-w-[240px] flex-1 flex-col gap-1">
+            <input className={`${inputClass} font-mono`} placeholder={t("dec_files")} aria-label={t("dec_files")} value={form.files} onChange={(e) => setForm({ ...form, files: e.target.value })} />
+            <span className={hintClass}>{t("hint_dec_files")}</span>
+          </label>
+          <label className="flex min-w-[240px] flex-1 flex-col gap-1">
+            <input className={inputClass} type="url" placeholder={t("dec_link")} aria-label={t("dec_link")} maxLength={LIMITS.link} value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} />
+            <span className={hintClass}>{t("hint_dec_link")}</span>
+          </label>
+          <button type="submit" className={`${primaryButton} self-start`} disabled={form.title.trim().length < LIMITS.decisionTitle.min || form.why.trim().length < LIMITS.decisionWhy.min}>
             {t("dec_add")}
           </button>
         </div>
@@ -454,6 +464,7 @@ function FeedbackEntry({ projectId, item, onDone }: { projectId: string; item: F
         <textarea
           aria-label={t("verify_answer_edit")}
           className="min-h-[160px] w-full rounded-lg border border-line-strong bg-surface p-3 text-sm outline-none focus:border-accent"
+          maxLength={LIMITS.answer}
           value={editing}
           onChange={(e) => setEditing(e.target.value)}
         />
