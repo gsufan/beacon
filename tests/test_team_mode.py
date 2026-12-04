@@ -153,6 +153,9 @@ def test_support_product_and_observer_get_answers_without_code(client, hub_key, 
     assert asked == [True, True, True, False, False, True]
     assert "No escribas código" in prompting.system_prompt("es", False, plain=True) and "sin código" in prompting.build_prompt("q", [], plain=True)
     assert "No escribas código" not in prompting.system_prompt("es", False)
+    # The closing line repeats the language: with English code in the context, the model drifts otherwise.
+    assert "Responde en español" in prompting.build_prompt("q", [], plain=True)
+    assert "Answer in English" in prompting.build_prompt("q", [], plain=True, language="en")
     # Security reviews the audit trail; the plain-language roles only ask.
     assert R.can({"roles": {"api": "security"}}, R.VIEW_AUDIT, "api") and not R.can({"roles": {"api": "support"}}, R.SYNC, "api")
 

@@ -56,8 +56,13 @@ AUDIENCIA: quien pregunta no programa (soporte, producto o gerencia). Esto reemp
 - Termina con una sola línea "Para el equipo de desarrollo:" seguida de las rutas de los archivos donde revisar, sin enlaces.
 - La regla de usar solo el CONTEXTO sigue vigente: si no está ahí, dilo.
 """
-PLAIN_LANGUAGE_REMINDER = ("Responde para alguien que no programa: en lenguaje simple, sin código ni nombres de funciones, "
-                           "y deja los archivos solo en la última línea.")
+# The code in the context is often in English: the closing line repeats the language, which the model follows best.
+PLAIN_LANGUAGE_REMINDERS = {
+    "es": ("Responde en español, para alguien que no programa: en lenguaje simple, sin código ni nombres de funciones, "
+           "y deja los archivos solo en la última línea."),
+    "en": ("Answer in English, for someone who does not program: in plain language, without code or function names, "
+           "and leave the files for the last line only."),
+}
 
 
 # Added only when the context carries knowledge the team verified or decided (see RAGEngine.ask).
@@ -83,10 +88,10 @@ def context_budget_tokens(num_ctx: int) -> int:
     return prompt_budget_tokens(ANSWER_RESERVE_TOKENS, num_ctx)
 
 
-def build_prompt(question: str, chunks: List[RetrievedChunk], plain: bool = False) -> str:
+def build_prompt(question: str, chunks: List[RetrievedChunk], plain: bool = False, language: str = "es") -> str:
     context = "(No se encontraron fragmentos relevantes.)" if not chunks else \
         "\n\n".join(c.as_context_block() for c in chunks)
-    closing = PLAIN_LANGUAGE_REMINDER if plain else "Responde siguiendo las reglas del sistema."
+    closing = PLAIN_LANGUAGE_REMINDERS.get(language, PLAIN_LANGUAGE_REMINDERS["es"]) if plain else "Responde siguiendo las reglas del sistema."
     return f"CONTEXTO:\n\n{context}\n\n---\n\nPREGUNTA: {question}\n\n{closing}"
 
 

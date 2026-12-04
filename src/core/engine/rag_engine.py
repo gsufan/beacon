@@ -126,7 +126,7 @@ class RAGEngine:
         chunks = extra + chunks
         system = prompting.system_prompt(language, general, plain, bool(extra))
         chunks = prompting.fit_to_budget(question, system, chunks, self.ai_config.llm_num_ctx)
-        result = chat(self.backend, self.ai_config.llm_model, system, prompting.build_prompt(question, chunks, plain),
+        result = chat(self.backend, self.ai_config.llm_model, system, prompting.build_prompt(question, chunks, plain, language),
                       self.ai_config.llm_num_ctx, max_tokens=prompting.ANSWER_RESERVE_TOKENS,
                       max_seconds=max_seconds, should_stop=should_stop)
         answer = strip_preamble(result.content, heading_marker="\x00")
