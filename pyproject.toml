@@ -1,6 +1,6 @@
 [project]
 name = "beacon"
-version = "0.3.7"
+version = "0.3.8"
 description = "Centro de apoyo al desarrollador: RAG sobre modelos locales para comprender y documentar el código, con modo equipo (Beacon Hub)"
 readme = "README.md"
 license = { file = "LICENSE" }

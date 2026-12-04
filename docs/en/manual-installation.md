@@ -23,7 +23,7 @@
 The package includes Beacon, the web interface and Beacon Hub. First install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run:
 
 ```text
-uv tool install --python 3.11 https://github.com/gsufan/beacon/releases/download/v0.3.7/beacon-0.3.7-py3-none-any.whl
+uv tool install --python 3.11 https://github.com/gsufan/beacon/releases/download/v0.3.8/beacon-0.3.8-py3-none-any.whl
 ```
 
 Other versions are in [Releases](https://github.com/gsufan/beacon/releases). The following commands are the same on Windows, macOS and Linux. If the terminal does not find `beacon`, run `uv tool update-shell` and open another one.
@@ -35,7 +35,7 @@ beacon doctor
 beacon serve
 ```
 
-If you already have Python 3.11, you can also install it with `pipx install --python 3.11 https://github.com/gsufan/beacon/releases/download/v0.3.7/beacon-0.3.7-py3-none-any.whl`.
+If you already have Python 3.11, you can also install it with `pipx install --python 3.11 https://github.com/gsufan/beacon/releases/download/v0.3.8/beacon-0.3.8-py3-none-any.whl`.
 
 The configuration, indexes and documentation are kept in the `.beacon` folder of your user, outside the Python environment; to use another folder, set `BEACON_HOME`. The package does not use the data of a cloned copy of the repository. To move it, run `beacon backup` in the copy and `beacon restore` with the newly installed package, before any other Beacon command (projects you added from a folder must still be at the same path). Uninstalling with `uv tool uninstall beacon` keeps the data.
 
